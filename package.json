@@ -12,5 +12,8 @@
     "dev": "npm run dev --workspaces",
     "build": "npm run build --workspaces",
     "test": "npm run test --workspaces"
+  },
+  "dependencies": {
+    "react-router-dom": "^7.14.1"
   }
 }

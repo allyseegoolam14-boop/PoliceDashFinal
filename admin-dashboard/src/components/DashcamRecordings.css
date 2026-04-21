@@ -1,0 +1,162 @@
+.dashcam-recordings {
+  padding: 20px 0;
+}
+
+.dashcam-recordings h2 {
+  color: #003d5c;
+  margin-bottom: 8px;
+  font-size: 28px;
+}
+
+.dashcam-subhead {
+  margin-bottom: 20px;
+  color: #5f7481;
+  font-size: 14px;
+}
+
+.dashcam-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr 360px;
+  gap: 22px;
+}
+
+.dashcam-upload-panel,
+.dashcam-list-panel,
+.dashcam-detail-panel {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 20px;
+}
+
+.dashcam-upload-panel h3,
+.dashcam-list-panel h3,
+.dashcam-detail-panel h3 {
+  margin: 0 0 16px;
+  color: #003d5c;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.dashcam-list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.filter-group.compact {
+  margin: 0;
+  min-width: 150px;
+}
+
+.filter-group.compact label {
+  font-size: 11px;
+}
+
+.dashcam-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 540px;
+  overflow: auto;
+}
+
+.dashcam-item {
+  border: 1px solid #e4ecf2;
+  background: #f8fcfe;
+  border-radius: 8px;
+  text-align: left;
+  width: 100%;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.dashcam-item.selected {
+  border-color: #003d5c;
+  background: #edf6fb;
+}
+
+.dashcam-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.dashcam-item-top strong {
+  font-size: 13px;
+  color: #143847;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashcam-item-sub {
+  display: flex;
+  justify-content: space-between;
+  color: #607481;
+  font-size: 12px;
+  gap: 10px;
+}
+
+.status-pill {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.status-uploaded { background: #4a90e2; }
+.status-under_review { background: #f5a623; }
+.status-approved { background: #36a269; }
+.status-rejected { background: #d9534f; }
+.status-archived { background: #7f8b94; }
+
+.dashcam-empty {
+  color: #7d8e99;
+  font-size: 13px;
+  padding: 18px;
+  border: 1px dashed #d4dfe7;
+  border-radius: 8px;
+  background: #fbfdff;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+
+.detail-row .label {
+  color: #7d8e99;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  font-weight: 600;
+}
+
+.detail-row .value {
+  color: #2f4652;
+}
+
+.detail-row .value.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  text-align: right;
+  word-break: break-all;
+}
+
+@media (max-width: 1280px) {
+  .dashcam-layout {
+    grid-template-columns: 1fr;
+  }
+}

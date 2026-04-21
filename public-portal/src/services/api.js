@@ -9,6 +9,22 @@ export const apiClient = axios.create({
   },
 });
 
+export function formatApiError(error, fallbackMessage = 'Something went wrong. Please try again.') {
+  const data = error?.response?.data || {};
+  const requestId = data.requestId || null;
+  const errorCode = data.errorCode || null;
+  const details = data.details || null;
+  const status = error?.response?.status || null;
+
+  return {
+    message: data.error || error?.message || fallbackMessage,
+    requestId,
+    errorCode,
+    details,
+    status,
+  };
+}
+
 // Complaints API (Public)
 export const complaintsApi = {
   submitComplaint: (data) => apiClient.post('/complaints', data),

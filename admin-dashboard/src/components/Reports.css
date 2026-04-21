@@ -52,6 +52,26 @@
 .filter-btn:hover {
   background: #f0f0f0;
 }
+.filter-btn.active {
+  background: #003d5c;
+  color: white;
+  border-color: #003d5c;
+}
+
+/* ── Print styles ── */
+@media print {
+  body * { visibility: hidden !important; }
+  .report-details, .report-details * { visibility: visible !important; }
+  .report-details {
+    position: fixed !important;
+    top: 0; left: 0;
+    width: 100%;
+    padding: 40px;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .report-actions { display: none !important; }
+}
 
 .reports-entries {
   background: white;

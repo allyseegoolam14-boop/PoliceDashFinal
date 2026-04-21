@@ -1,30 +1,60 @@
 const express = require('express');
 const router = express.Router();
-const supabase = require('../utils/supabase');
+const bcrypt = require('bcryptjs');
+const { client: supabase } = require('../utils/supabase');
+const { signAuthToken } = require('../utils/jwt');
+const { sendApiError, createApiError } = require('../utils/api-error');
+const {
+  validateWith,
+  ensureRequiredString,
+  ensureEmail,
+} = require('../middleware/validate');
+
+const ALLOW_LEGACY_AUTH = process.env.ALLOW_LEGACY_AUTH === 'true';
+
+async function verifyPassword(user, password) {
+  if (user.password_hash) {
+    return bcrypt.compare(password, user.password_hash);
+  }
+
+  if (!ALLOW_LEGACY_AUTH) {
+    return false;
+  }
+
+  // Transitional fallback for existing environments without password hashes.
+  return password.length > 0;
+}
 
 // Login route
-router.post('/login', async (req, res) => {
+router.post(
+  '/login',
+  validateWith((req) => {
+    ensureRequiredString(req.body, 'email', 'email');
+    ensureRequiredString(req.body, 'password', 'password');
+    ensureEmail(req.body, 'email', 'email');
+  }),
+  async (req, res) => {
   try {
     const { email, password } = req.body;
-
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password required' });
-    }
 
     // In production, use Supabase Auth
     // For now, simple validation
     const { data, error } = await supabase
       .from('users')
-      .select('*')
+      .select('id, name, email, role, password_hash')
       .eq('email', email)
       .single();
 
     if (error || !data) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+      throw createApiError(401, 'AUTH_INVALID_CREDENTIALS', 'Invalid credentials');
     }
 
-    // Generate token (in production, use JWT properly)
-    const token = Buffer.from(`${data.id}:${Date.now()}`).toString('base64');
+    const isPasswordValid = await verifyPassword(data, password);
+    if (!isPasswordValid) {
+      throw createApiError(401, 'AUTH_INVALID_CREDENTIALS', 'Invalid credentials');
+    }
+
+    const token = signAuthToken(data);
 
     res.json({
       token,
@@ -35,10 +65,11 @@ router.post('/login', async (req, res) => {
         role: data.role,
       },
     });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    } catch (error) {
+      return sendApiError(res, req, error);
+    }
   }
-});
+);
 
 // Logout route
 router.post('/logout', (req, res) => {

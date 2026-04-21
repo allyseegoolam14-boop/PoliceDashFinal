@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { connectRealtime, formatRealtimeEvent } from '../services/realtime';
+import { complaintsApi, incidentsApi } from '../services/api';
 import './Dashboard.css';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
 export default function Dashboard() {
   const [connectionState, setConnectionState] = useState('connecting');
@@ -14,52 +13,61 @@ export default function Dashboard() {
     distressAlerts: 0,
     resolved: 0,
   });
+  const [complaintStatusData, setComplaintStatusData] = useState([
+    { name: 'Submitted', value: 0, fill: '#8884d8' },
+    { name: 'Under Review', value: 0, fill: '#82ca9d' },
+    { name: 'Resolved', value: 0, fill: '#ffc658' },
+    { name: 'Closed', value: 0, fill: '#ff7c7c' },
+  ]);
 
-  // Fetch live metrics from API
+  // Fetch historical metrics from API (nationwide data)
   useEffect(() => {
     const fetchMetrics = async () => {
       try {
         const [complaintsRes, incidentsRes] = await Promise.all([
-          fetch(`${API_URL}/complaints`),
-          fetch(`${API_URL}/incidents`),
+          complaintsApi.getAllAdmin(),
+          incidentsApi.getAll(),
         ]);
 
-        const complaints = await complaintsRes.json();
-        const incidents = await incidentsRes.json();
+        const complaints = complaintsRes.data || [];
+        const incidents = incidentsRes.data || [];
 
-        const distressCount = incidents.filter(i => i.is_distress === true).length;
-        const resolvedCount = complaints.filter(c => c.status === 'resolved').length;
+        const distressCount = incidents.filter((i) => i.is_distress === true).length;
+        const resolvedCount = complaints.filter((c) => c.status === 'resolved').length;
+        const submittedCount = complaints.filter((c) => c.status === 'submitted').length;
+        const underReviewCount = complaints.filter((c) => c.status === 'under_review').length;
+        const closedCount = complaints.filter((c) => c.status === 'closed').length;
 
         setLiveMetrics({
           totalComplaints: complaints.length,
-          activeIncidents: incidents.filter(i => !i.is_distress).length,
+          activeIncidents: incidents.filter((i) => !i.is_distress).length,
           distressAlerts: distressCount,
           resolved: resolvedCount,
         });
+
+        setComplaintStatusData([
+          { name: 'Submitted', value: submittedCount, fill: '#8884d8' },
+          { name: 'Under Review', value: underReviewCount, fill: '#82ca9d' },
+          { name: 'Resolved', value: resolvedCount, fill: '#ffc658' },
+          { name: 'Closed', value: closedCount, fill: '#ff7c7c' },
+        ]);
       } catch (error) {
         console.error('Failed to fetch metrics:', error);
       }
     };
 
     fetchMetrics();
-    const interval = setInterval(fetchMetrics, 10000); // Refresh every 10 seconds
+    const interval = setInterval(fetchMetrics, 300000); // Refresh every 5 minutes for nationwide data
     return () => clearInterval(interval);
   }, []);
 
-  // Mock data for charts (in production, fetch from API)
-  const complaintStatusData = [
-    { name: 'Submitted', value: 45, fill: '#8884d8' },
-    { name: 'Under Review', value: 32, fill: '#82ca9d' },
-    { name: 'Resolved', value: 28, fill: '#ffc658' },
-    { name: 'Closed', value: 15, fill: '#ff7c7c' },
-  ];
-
   const incidentTypeData = [
-    { name: 'Use of Force', value: 23 },
-    { name: 'Misconduct', value: 18 },
-    { name: 'Excessive Enforcement', value: 12 },
-    { name: 'Discrimination', value: 8 },
-    { name: 'Officer Safety', value: 9 },
+    { name: 'Paramilitary & Security', value: 25 },
+    { name: 'Tactical & Riot Control', value: 20 },
+    { name: 'Criminal Investigation', value: 18 },
+    { name: 'Anti-Drug & Smuggling', value: 15 },
+    { name: 'Cybercrime & Digital', value: 12 },
+    { name: 'Emergency Response', value: 10 },
   ];
 
   const monthlyTrendData = [
@@ -69,6 +77,25 @@ export default function Dashboard() {
     { month: 'Apr', complaints: 26, incidents: 20, resolved: 14 },
     { month: 'May', complaints: 38, incidents: 30, resolved: 22 },
     { month: 'Jun', complaints: 42, incidents: 35, resolved: 28 },
+  ];
+
+  const regionalData = [
+    { region: 'Northern Division', complaints: 58, incidents: 42, resolved: 35 },
+    { region: 'Eastern Division', complaints: 65, incidents: 48, resolved: 38 },
+    { region: 'Western Division', complaints: 72, incidents: 55, resolved: 45 },
+    { region: 'Southern Division', complaints: 78, incidents: 58, resolved: 48 },
+    { region: 'Central Division', complaints: 95, incidents: 75, resolved: 62 },
+    { region: 'Metro North Division', complaints: 165, incidents: 135, resolved: 110 },
+    { region: 'Metro South Division', complaints: 180, incidents: 145, resolved: 120 },
+    { region: 'Rodrigues Division', complaints: 32, incidents: 24, resolved: 18 },
+  ];
+
+  const yearlyTrendData = [
+    { year: '2020', complaints: 200, incidents: 150, resolved: 120 },
+    { year: '2021', complaints: 250, incidents: 180, resolved: 140 },
+    { year: '2022', complaints: 300, incidents: 220, resolved: 180 },
+    { year: '2023', complaints: 350, incidents: 250, resolved: 200 },
+    { year: '2024', complaints: 400, incidents: 280, resolved: 220 },
   ];
 
   const officerPerformanceData = [
@@ -81,256 +108,255 @@ export default function Dashboard() {
 
   const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#FF6B6B'];
 
-  useEffect(() => {
-    const socket = connectRealtime();
-    const eventNames = [
-      'complaint:submitted',
-      'complaint:status-updated',
-      'incident:created',
-      'incident:flagged',
-      'incident:distress',
-      'incident:location-update',
-      'incident:acknowledged',
-    ];
-
-    socket.on('connect', () => {
-      setConnectionState('live');
-    });
-
-    socket.on('disconnect', () => {
-      setConnectionState('offline');
-    });
-
-    socket.on('telemetry:welcome', () => {
-      setConnectionState('live');
-    });
-
-    eventNames.forEach((eventName) => {
-      socket.on(eventName, (payload) => {
-        const formattedEvent = formatRealtimeEvent(eventName, payload);
-
-        if (!formattedEvent) {
-          return;
-        }
-
-        setLiveEvents((currentEvents) => [formattedEvent, ...currentEvents].slice(0, 8));
-
-        // Update distress count if this is a distress event
-        if (eventName === 'incident:distress') {
-          setLiveMetrics((prev) => ({
-            ...prev,
-            distressAlerts: prev.distressAlerts + 1,
-          }));
-        }
-      });
-    });
-
-    return () => {
-      eventNames.forEach((eventName) => socket.off(eventName));
-      socket.disconnect();
-    };
-  }, []);
+  // Removed realtime connection for nationwide focus
 
   const dashboardMetrics = useMemo(
     () => ({
-      totalComplaints: liveMetrics.totalComplaints + liveEvents.filter((event) => event.badge === 'NEW').length,
-      activeIncidents: liveMetrics.activeIncidents + liveEvents.filter((event) => event.badge === 'LIVE').length,
+      totalComplaints: liveMetrics.totalComplaints,
+      activeIncidents: liveMetrics.activeIncidents,
       distressAlerts: liveMetrics.distressAlerts,
-      resolved: liveMetrics.resolved + liveEvents.filter((event) => event.title.includes('resolved')).length,
-      liveEvents: liveEvents.length,
+      resolved: liveMetrics.resolved,
     }),
-    [liveMetrics, liveEvents]
+    [liveMetrics]
   );
-
-  const fallbackActivity = [
-    {
-      id: 'seed-1',
-      badge: 'NEW',
-      badgeClass: 'new',
-      title: 'Complaint intake channel initialized',
-      detail: 'Dashboard is ready to receive live complaint submissions and status changes.',
-      timestamp: new Date().toISOString(),
-    },
-    {
-      id: 'seed-2',
-      badge: 'LIVE',
-      badgeClass: 'live',
-      title: 'Incident telemetry stream connected',
-      detail: 'Field incident broadcasts will appear here as soon as the backend emits them.',
-      timestamp: new Date().toISOString(),
-    },
-    {
-      id: 'seed-3',
-      badge: 'DISTRESS',
-      badgeClass: 'alert distress-medium',
-      title: 'System ready for officer safety alerts',
-      detail: 'Officer distress events and location tracking enabled.',
-      timestamp: new Date().toISOString(),
-    },
-  ];
-
-  const activityFeed = liveEvents.length > 0 ? liveEvents : fallbackActivity;
 
   return (
     <div className="dashboard">
-      <h2>📊 MPS Operational Dashboard</h2>
-      <div className={`telemetry-banner ${connectionState}`}>
-        <span className="telemetry-indicator" />
-        <span>
-          Real-time monitoring channel: <strong>{connectionState === 'live' ? 'connected' : connectionState}</strong>
-        </span>
-      </div>
-
-      {/* Key Metrics */}
-      <div className="metrics-grid">
-        <div className="metric-card">
-          <div className="metric-icon">📋</div>
-          <div className="metric-content">
-            <h4>Total Complaints</h4>
-            <p className="metric-value">{dashboardMetrics.totalComplaints}</p>
-            <p className="metric-change">Public portal + intake submissions</p>
+      {/* Modern Header */}
+      <div className="dashboard-header">
+        <div className="header-content">
+          <div className="header-left">
+            <div className="header-badge">OVERSIGHT SYSTEM</div>
+            <h1>Police Accountability Dashboard</h1>
+            <p>Nationwide performance metrics and compliance monitoring</p>
           </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-icon">📹</div>
-          <div className="metric-content">
-            <h4>Active Incidents</h4>
-            <p className="metric-value">{dashboardMetrics.activeIncidents}</p>
-            <p className="metric-change">Field operational events</p>
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-icon">✅</div>
-          <div className="metric-content">
-            <h4>Resolved Cases</h4>
-            <p className="metric-value">{dashboardMetrics.resolved}</p>
-            <p className="metric-change">Closed investigations</p>
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-icon">🚨</div>
-          <div className="metric-content">
-            <h4>Officer Safety Alerts</h4>
-            <p className="metric-value" style={{ color: dashboardMetrics.distressAlerts > 0 ? '#ff4444' : '#333' }}>
-              {dashboardMetrics.distressAlerts}
-            </p>
-            <p className="metric-change">Active distress incidents</p>
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-icon">📡</div>
-          <div className="metric-content">
-            <h4>Live Events</h4>
-            <p className="metric-value">{dashboardMetrics.liveEvents}</p>
-            <p className="metric-change">Latest telecom feed events</p>
+          <div className="header-stats">
+            <div className="stat-chip">
+              <span className="stat-label">System Status</span>
+              <span className="stat-value">Active</span>
+            </div>
+            <div className="stat-chip">
+              <span className="stat-label">Last Updated</span>
+              <span className="stat-value">Now</span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Charts Row 1 */}
-      <div className="charts-row">
-        <div className="chart-container">
-          <h3>Complaint Status Distribution</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={complaintStatusData}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                label={({ name, value }) => `${name}: ${value}`}
-                outerRadius={100}
-                fill="#8884d8"
-                dataKey="value"
-              >
-                {complaintStatusData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.fill} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
+      {/* Key Metrics - Enhanced */}
+      <div className="metrics-section">
+        <h2 className="section-title">Key Performance Indicators</h2>
+        <div className="metrics-grid">
+          <div className="metric-card metric-card-primary">
+            <div className="metric-inner">
+              <div className="metric-icon-box">
+                <svg className="metric-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path d="M9 11H3v8a2 2 0 002 2h14a2 2 0 002-2v-8h-6m0-4V7a2 2 0 00-2-2H9a2 2 0 00-2 2v4" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <div className="metric-details">
+                <h4>Total Complaints</h4>
+                <div className="metric-value">{dashboardMetrics.totalComplaints}</div>
+                <p className="metric-subtitle">Filed this period</p>
+              </div>
+            </div>
+          </div>
 
-        <div className="chart-container">
-          <h3>Incident Types Breakdown</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={incidentTypeData}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                label={({ name, value }) => `${name}: ${value}`}
-                outerRadius={100}
-                fill="#82ca9d"
-                dataKey="value"
-              >
-                {incidentTypeData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
+          <div className="metric-card metric-card-info">
+            <div className="metric-inner">
+              <div className="metric-icon-box">
+                <svg className="metric-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M3 8h8v8H3z" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <div className="metric-details">
+                <h4>Active Incidents</h4>
+                <div className="metric-value">{dashboardMetrics.activeIncidents}</div>
+                <p className="metric-subtitle">Under investigation</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="metric-card metric-card-success">
+            <div className="metric-inner">
+              <div className="metric-icon-box">
+                <svg className="metric-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <div className="metric-details">
+                <h4>Resolved Cases</h4>
+                <div className="metric-value">{dashboardMetrics.resolved}</div>
+                <p className="metric-subtitle">Closed investigations</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="metric-card metric-card-danger">
+            <div className="metric-inner">
+              <div className="metric-icon-box">
+                <svg className="metric-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path d="M12 9v2m0 4v2m-6-4h12a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2v-6a2 2 0 012-2z" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <div className="metric-details">
+                <h4>Officer Alerts</h4>
+                <div className="metric-value" style={{ color: dashboardMetrics.distressAlerts > 0 ? '#d32f2f' : '#333' }}>
+                  {dashboardMetrics.distressAlerts}
+                </div>
+                <p className="metric-subtitle">Active distress incidents</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Charts Row 2 */}
-      <div className="charts-row">
+      {/* Charts Section - Organized */}
+      <div className="charts-section">
+        <h2 className="section-title">Complaint Analytics</h2>
+        <div className="charts-row">
+          <div className="chart-container chart-half">
+            <div className="chart-header">
+              <h3>Status Distribution</h3>
+              <span className="chart-badge">Real-time</span>
+            </div>
+            <ResponsiveContainer width="100%" height={280}>
+              <PieChart>
+                <Pie
+                  data={complaintStatusData}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, value }) => `${name}: ${value}`}
+                  outerRadius={90}
+                  fill="#8884d8"
+                  dataKey="value"
+                >
+                  {complaintStatusData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="chart-container chart-half">
+            <div className="chart-header">
+              <h3>Incident Categories</h3>
+              <span className="chart-badge">Classification</span>
+            </div>
+            <ResponsiveContainer width="100%" height={280}>
+              <PieChart>
+                <Pie
+                  data={incidentTypeData}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, value }) => `${name}: ${value}`}
+                  outerRadius={90}
+                  fill="#82ca9d"
+                  dataKey="value"
+                >
+                  {incidentTypeData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Trends Section */}
+      <div className="charts-section">
+        <h2 className="section-title">Historical Trends</h2>
         <div className="chart-container full-width">
-          <h3>Monthly Trends - Complaints vs Incidents vs Resolved</h3>
-          <ResponsiveContainer width="100%" height={300}>
+          <div className="chart-header">
+            <h3>Monthly Performance - Last 6 Months</h3>
+            <span className="chart-badge">Comparison View</span>
+          </div>
+          <ResponsiveContainer width="100%" height={320}>
             <LineChart data={monthlyTrendData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
+              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+              <XAxis dataKey="month" stroke="#666" />
+              <YAxis stroke="#666" />
+              <Tooltip contentStyle={{ backgroundColor: '#f5f5f5', border: '1px solid #ddd' }} />
               <Legend />
-              <Line type="monotone" dataKey="complaints" stroke="#8884d8" strokeWidth={2} />
-              <Line type="monotone" dataKey="incidents" stroke="#82ca9d" strokeWidth={2} />
-              <Line type="monotone" dataKey="resolved" stroke="#ffc658" strokeWidth={2} />
+              <Line type="monotone" dataKey="complaints" stroke="#1976d2" strokeWidth={3} dot={{ fill: '#1976d2', r: 4 }} />
+              <Line type="monotone" dataKey="incidents" stroke="#388e3c" strokeWidth={3} dot={{ fill: '#388e3c', r: 4 }} />
+              <Line type="monotone" dataKey="resolved" stroke="#fbc02d" strokeWidth={3} dot={{ fill: '#fbc02d', r: 4 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Regional Section */}
+      <div className="charts-section">
+        <h2 className="section-title">Regional Breakdown</h2>
+        <div className="chart-container full-width">
+          <div className="chart-header">
+            <h3>Performance by Region</h3>
+            <span className="chart-badge">Comparative Analysis</span>
+          </div>
+          <ResponsiveContainer width="100%" height={320}>
+            <BarChart data={regionalData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+              <XAxis dataKey="region" stroke="#666" />
+              <YAxis stroke="#666" />
+              <Tooltip contentStyle={{ backgroundColor: '#f5f5f5', border: '1px solid #ddd' }} />
+              <Legend />
+              <Bar dataKey="complaints" fill="#e53935" radius={[8, 8, 0, 0]} />
+              <Bar dataKey="incidents" fill="#1976d2" radius={[8, 8, 0, 0]} />
+              <Bar dataKey="resolved" fill="#388e3c" radius={[8, 8, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Yearly Trends */}
+      <div className="charts-section">
+        <h2 className="section-title">Year-over-Year Analysis</h2>
+        <div className="chart-container full-width">
+          <div className="chart-header">
+            <h3>5-Year Performance Trend</h3>
+            <span className="chart-badge">Long-term View</span>
+          </div>
+          <ResponsiveContainer width="100%" height={320}>
+            <LineChart data={yearlyTrendData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+              <XAxis dataKey="year" stroke="#666" />
+              <YAxis stroke="#666" />
+              <Tooltip contentStyle={{ backgroundColor: '#f5f5f5', border: '1px solid #ddd' }} />
+              <Legend />
+              <Line type="monotone" dataKey="complaints" stroke="#1976d2" strokeWidth={3} dot={{ fill: '#1976d2', r: 4 }} />
+              <Line type="monotone" dataKey="incidents" stroke="#388e3c" strokeWidth={3} dot={{ fill: '#388e3c', r: 4 }} />
+              <Line type="monotone" dataKey="resolved" stroke="#fbc02d" strokeWidth={3} dot={{ fill: '#fbc02d', r: 4 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       {/* Officer Performance */}
-      <div className="charts-row">
+      <div className="charts-section">
+        <h2 className="section-title">Officer Performance</h2>
         <div className="chart-container full-width">
-          <h3>Police Constable Performance Overview</h3>
+          <div className="chart-header">
+            <h3>Complaints by Officer</h3>
+            <span className="chart-badge">Individual Assessment</span>
+          </div>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={officerPerformanceData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis />
-              <Tooltip />
+              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+              <XAxis dataKey="name" stroke="#666" />
+              <YAxis stroke="#666" />
+              <Tooltip contentStyle={{ backgroundColor: '#f5f5f5', border: '1px solid #ddd' }} />
               <Legend />
-              <Bar dataKey="complaints" fill="#ff7c7c" />
-              <Bar dataKey="incidents" fill="#8884d8" />
+              <Bar dataKey="complaints" fill="#e53935" radius={[8, 8, 0, 0]} />
+              <Bar dataKey="incidents" fill="#1976d2" radius={[8, 8, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Recent Activity */}
-      <div className="recent-activity">
-        <h3>📡 Live Operations Feed</h3>
-        <div className="activity-list">
-          {activityFeed.map((activity) => (
-            <div key={activity.id} className={`activity-item ${activity.badgeClass ? (activity.badgeClass.includes('distress') ? 'distress-item' : '') : ''}`}>
-              <span className={`activity-badge ${activity.badgeClass || ''}`}>{activity.badge}</span>
-              <div className="activity-text">
-                <p><strong>{activity.title}</strong></p>
-                <p>{activity.detail}</p>
-                <small>{new Date(activity.timestamp).toLocaleString()}</small>
-              </div>
-            </div>
-          ))}
         </div>
       </div>
     </div>

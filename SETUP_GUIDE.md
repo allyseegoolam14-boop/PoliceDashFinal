@@ -39,9 +39,34 @@ cp .env.example .env
 ```
 PORT=3001
 SUPABASE_URL=https://your-project-id.supabase.co
-SUPABASE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+SUPABASE_SECRET_KEY=your_supabase_secret_key_here
+SUPABASE_STORAGE_BUCKET=complaint-evidence
+SIGNED_URL_EXPIRES_IN=900
+STREAM_HEARTBEAT_TIMEOUT_SECONDS=25
 JWT_SECRET=your_random_secret_key_here_12345
+JWT_EXPIRES_IN=12h
+CORS_ORIGINS=http://localhost:3000,http://localhost:3002
+RATE_LIMIT_MAX=400
+ALLOW_LEGACY_AUTH=false
 NODE_ENV=development
+```
+
+Important: use the Supabase secret key for backend only. Do not expose this key in frontend `.env` files.
+
+### 2.2.1 Create Evidence Bucket (Required)
+1. Open Supabase Dashboard > Storage > Buckets
+2. Create bucket named `complaint-evidence`
+3. Set bucket privacy to **Private**
+4. Keep upload size limits aligned with backend (`25 MB`, max `5` files)
+
+Run the SQL migration before using metadata fields:
+
+```bash
+cd backend
+# Run backend/migrations/002-add-evidence-metadata.sql in Supabase SQL editor
+# Run backend/migrations/003-add-dashcam-recordings.sql in Supabase SQL editor
+# Run backend/migrations/004-add-user-password-hash.sql in Supabase SQL editor
+# Run backend/migrations/005-add-live-streaming.sql in Supabase SQL editor
 ```
 
 ### 2.3 Install Dependencies
@@ -109,20 +134,12 @@ npm run dev
 ```bash
 # Check health endpoint
 curl http://localhost:3001/api/health
-
-# Create a test user
-curl -X POST http://localhost:3001/api/users \
+# Login (requires existing user record)
+curl -X POST http://localhost:3001/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "Officer John",
-    "email": "john@police.gov",
-    "role": "officer",
-    "badge_number": "APD-2024-001",
-    "department": "Detroit PD"
-  }'
+  -d '{"email":"admin@policedash.com","password":"your-password"}'
 
-# Get all users
-curl http://localhost:3001/api/users
+# Use returned JWT in Authorization header for protected endpoints.
 ```
 
 ### Admin Dashboard Tests
@@ -138,6 +155,81 @@ curl http://localhost:3001/api/users
 4. You should see success message with Complaint ID
 5. Click "🔍 Track Complaint"
 6. Enter the Complaint ID to track status
+
+---
+
+## Step 6: Raspberry Pi Bodycam Near-Live Setup
+
+This project now supports a near-live bodycam pipeline for internal monitoring.
+
+- Live mode: near-live chunked upload (about 10-30 second delay)
+- Portal scope: Admin dashboard only (Live Monitoring section)
+- Stream transport: chunked HTTP upload from Raspberry Pi
+
+### 6.1 API Endpoints Added
+
+- `POST /api/streaming/init` - Create a stream session
+- `POST /api/streaming/:id/segment` - Upload one video chunk (`multipart/form-data`, field: `segment`)
+- `POST /api/streaming/:id/heartbeat` - Keep stream alive between segment uploads
+- `GET /api/streaming` - List streams
+- `GET /api/streaming/:id` - Stream metadata + latest segments
+- `GET /api/streaming/:id/manifest` - HLS-style manifest (`m3u8`)
+- `POST /api/streaming/:id/finalize` - Mark stream completed
+
+### 6.2 Raspberry Pi Capture Contract (v1)
+
+1. Authenticate with officer/admin JWT in `Authorization: Bearer <token>`
+2. Call `POST /api/streaming/init` once per shift/session
+3. Upload chunk files in strict sequence order where possible
+4. Include `sequence_index` (integer starting from 0)
+5. Include optional `duration_ms` for better manifest timing
+6. Send periodic heartbeat using `POST /api/streaming/:id/heartbeat` when segment upload pauses
+7. Finalize stream at end of patrol with `POST /api/streaming/:id/finalize`
+
+Recommended segment size for v1:
+- Duration: 2-4 seconds per segment
+- Max file size: less than 25 MB per segment
+
+### 6.3 Raspberry Pi Uploader Script
+
+A ready-to-run helper script is available at:
+
+- `backend/scripts/pi_stream_uploader.py`
+
+Prerequisites on Raspberry Pi:
+
+1. Python 3.9+
+2. `ffmpeg` installed (`sudo apt install ffmpeg`)
+3. Python dependency: `pip install requests`
+
+Example run command:
+
+```bash
+python3 backend/scripts/pi_stream_uploader.py \
+  --base-url http://<your-server-ip>:3001/api \
+  --token <officer-or-admin-jwt> \
+  --device-id pi-unit-01 \
+  --incident-id <optional-incident-uuid> \
+  --segment-seconds 4
+```
+
+What it does:
+
+1. Initializes stream
+2. Captures camera to short `.ts` segments with ffmpeg
+3. Uploads each segment with retry + exponential backoff
+4. Sends heartbeat between uploads
+5. Finalizes stream on Ctrl+C / shutdown
+
+### 6.4 Stale Stream Detection
+
+Backend marks an active stream as stale when heartbeat age exceeds `STREAM_HEARTBEAT_TIMEOUT_SECONDS`.
+The admin Live Monitoring page now shows stale streams with a red alert badge and a stale warning panel.
+
+### 6.5 Feasibility Note
+
+True low-latency live (2-5 seconds) is possible but requires more infrastructure (RTMP/WebRTC class setup).
+For this stack, near-live chunked HTTP upload is the practical first release: simpler rollout, better reliability on mobile networks, and easier operational support.
 
 ---
 
@@ -173,7 +265,7 @@ npm install
 
 1. **Create API Routes** (Already done! ✅)
 2. **Implement Authentication** - Add JWT/Supabase Auth
-3. **Add Video Processing** - Stream/upload functionality
+3. **Tune Live Monitoring** - Add stale-stream detection and viewer alerts
 4. **Setup Notifications** - Email alerts for admins
 5. **Deploy** - Vercel/Heroku for apps, Railway for backend
 
@@ -227,7 +319,9 @@ backend/
 │   │   ├── incidents.js    ← Incident management
 │   │   ├── complaints.js   ← Complaint tracking
 │   │   ├── users.js        ← User management
-│   │   └── auth.js         ← Authentication
+│   │   ├── auth.js         ← Authentication
+│   │   ├── recordings.js   ← Dashcam recordings
+│   │   └── streaming.js    ← Near-live stream sessions
 │   ├── utils/
 │   │   └── supabase.js     ← Supabase client
 │   └── index.js            ← Main server file
@@ -239,6 +333,7 @@ admin-dashboard/
 │   ├── components/
 │   │   ├── IncidentsList.jsx       ← View/manage incidents
 │   │   ├── ComplaintsManagement.jsx ← Handle complaints
+│   │   ├── LiveMonitoring.jsx      ← Near-live stream monitor
 │   │   └── UsersManagement.jsx     ← Manage users
 │   ├── services/
 │   │   └── api.js          ← API client

@@ -1,4 +1,42 @@
 /* Complaint Tracking CSS */
+/* ── Accordion ─────────────────────────── */
+.complaint-details-accordion {
+  border: 1px solid #d0dde5;
+  border-radius: 10px;
+  margin-bottom: 24px;
+  overflow: hidden;
+  background: white;
+}
+.accordion-summary {
+  padding: 14px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary-color, #003d5c);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.accordion-summary::after { content: '▾'; font-size: 16px; }
+details[open] .accordion-summary::after { content: '▴'; }
+.accordion-body {
+  padding: 4px 18px 18px;
+  border-top: 1px solid #e6eef3;
+}
+.detail-row--col { flex-direction: column; align-items: flex-start; gap: 6px; }
+.desc-value {
+  white-space: pre-wrap;
+  background: #f5f9fb;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  width: 100%;
+}
+
+/* Complaint Tracking CSS */
 .complaint-tracking-container {
   background: white;
   border-radius: 8px;
@@ -78,6 +116,12 @@
   margin-bottom: 20px;
 }
 
+.error-meta {
+  font-size: 12px;
+  margin-top: 8px;
+  opacity: 0.85;
+}
+
 /* Status Timeline */
 .complaint-status {
   margin-top: 30px;
@@ -117,6 +161,125 @@
 .tracking-last-checked {
   font-size: 13px;
   color: #617480;
+}
+
+.tracking-controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.btn-inline {
+  border: 1px solid #c3d5de;
+  background: #f7fbfd;
+  color: #204757;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab-panel {
+  background: #ffffff;
+  border: 1px solid #e5ecf1;
+  border-radius: 12px;
+  margin-bottom: 25px;
+  overflow: hidden;
+}
+
+.tab-controls {
+  display: flex;
+  gap: 8px;
+  padding: 16px;
+  background: #f7fafd;
+  border-bottom: 1px solid #e9eff3;
+  flex-wrap: wrap;
+}
+
+.tab-button {
+  border: none;
+  background: #ffffff;
+  color: #0d657f;
+  padding: 10px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.tab-button:hover {
+  background: #e8f3f8;
+}
+
+.tab-button.active {
+  background: var(--primary-color);
+  color: white;
+}
+
+.tab-content {
+  padding: 24px 20px 28px;
+}
+
+.log-copy,
+.evidence-list,
+.support-box {
+  color: #425a69;
+  line-height: 1.8;
+}
+
+.log-list,
+.evidence-list {
+  margin-top: 16px;
+  padding-left: 20px;
+}
+
+.log-list li,
+.evidence-list li {
+  margin-bottom: 10px;
+}
+
+.support-box {
+  margin-top: 18px;
+  background: #f1fbf8;
+  border: 1px solid #d9efe5;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.support-item {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.support-item:last-child {
+  margin-bottom: 0;
+}
+
+.support-label {
+  font-weight: 700;
+  color: #0a4051;
+}
+
+.support-box span {
+  color: #324a57;
+}
+
+.btn-inline:hover {
+  border-color: #0d657f;
+  background: #eaf5fa;
+}
+
+.btn-inline:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn-inline.secondary {
+  background: white;
 }
 
 .status-timeline {

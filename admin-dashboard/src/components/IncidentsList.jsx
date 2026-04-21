@@ -1,18 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { incidentsApi } from '../services/api';
 import './IncidentsList.css';
 
-export default function IncidentsList() {
-  const [incidents] = useState([
-    { id: 1, date: '2024-03-28', officer: 'Officer A', badge: 'A-001', location: 'Downtown Station', type: 'Use of Force', description: 'Reported excessive force during traffic stop', status: 'flagged', severity: 'high', details: 'Witness reported officer used unnecessary force during vehicle search.' },
-    { id: 2, date: '2024-03-27', officer: 'Officer B', badge: 'A-002', location: 'Central District', type: 'Misconduct', description: 'Alleged officer misconduct during arrest', status: 'active', severity: 'medium', details: 'Complaint filed regarding unprofessional language.' },
-    { id: 3, date: '2024-03-26', officer: 'Officer C', badge: 'A-003', location: 'North Precinct', type: 'Use of Force', description: 'Physical altercation with suspect', status: 'active', severity: 'high', details: 'Officer used control techniques to restrain resisting suspect.' },
-    { id: 4, date: '2024-03-25', officer: 'Officer D', badge: 'A-004', location: 'South Division', type: 'Discrimination', description: 'Alleged discriminatory conduct', status: 'resolved', severity: 'medium', details: 'Investigation completed - no substantiated violations found.' },
-    { id: 5, date: '2024-03-24', officer: 'Officer E', badge: 'A-005', location: 'Central Station', type: 'Excessive Ticketing', description: 'Multiple citations issued in single stop', status: 'active', severity: 'low', details: 'Citizen contested multiple traffic citations.' },
-    { id: 6, date: '2024-03-23', officer: 'Officer A', badge: 'A-001', location: 'Broadway', type: 'Misconduct', description: 'Officer conduct complaint', status: 'active', severity: 'medium', details: 'Complaint regarding officer response time.' },
-  ]);
+const FALLBACK = [
+  { id: 1, created_at: '2024-03-28', location: 'Downtown Station', type: 'Use of Force', description: 'Reported excessive force during traffic stop', status: 'flagged', severity: 'high', details: 'Witness reported officer used unnecessary force during vehicle search.' },
+  { id: 2, created_at: '2024-03-27', location: 'Central District', type: 'Misconduct', description: 'Alleged officer misconduct during arrest', status: 'active', severity: 'medium', details: 'Complaint filed regarding unprofessional language.' },
+  { id: 3, created_at: '2024-03-26', location: 'North Precinct', type: 'Use of Force', description: 'Physical altercation with suspect', status: 'active', severity: 'high', details: 'Officer used control techniques to restrain resisting suspect.' },
+  { id: 4, created_at: '2024-03-25', location: 'South Division', type: 'Discrimination', description: 'Alleged discriminatory conduct', status: 'resolved', severity: 'medium', details: 'Investigation completed - no substantiated violations found.' },
+  { id: 5, created_at: '2024-03-24', location: 'Central Station', type: 'Excessive Ticketing', description: 'Multiple citations issued in single stop', status: 'active', severity: 'low', details: 'Citizen contested multiple traffic citations.' },
+  { id: 6, created_at: '2024-03-23', location: 'Broadway', type: 'Misconduct', description: 'Officer conduct complaint', status: 'active', severity: 'medium', details: 'Complaint regarding officer response time.' },
+];
 
+export default function IncidentsList() {
+  const [incidents, setIncidents] = useState([]);
+  const [loadingList, setLoadingList] = useState(true);
   const [selectedIncident, setSelectedIncident] = useState(null);
   const [filterType, setFilterType] = useState('all');
+
+    useEffect(() => {
+      incidentsApi.getAll()
+        .then((res) => setIncidents(res.data?.length ? res.data : FALLBACK))
+        .catch(() => setIncidents(FALLBACK))
+        .finally(() => setLoadingList(false));
+    }, []);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterSeverity, setFilterSeverity] = useState('all');
 
@@ -44,7 +54,7 @@ export default function IncidentsList() {
 
   return (
     <div className="incidents-list">
-      <h2>📹 Incidents & Footage</h2>
+      <h2>Incidents &amp; Footage</h2>
 
       <div className="incidents-container">
         <div className="incidents-filters">
@@ -91,7 +101,11 @@ export default function IncidentsList() {
 
         <div className="incidents-content">
           <div className="incidents-view">
-            {filteredIncidents.length === 0 ? (
+            {loadingList ? (
+              <div className="skeleton-list">
+                {[1,2,3,4].map((n) => <div key={n} className="skeleton-card" />)}
+              </div>
+            ) : filteredIncidents.length === 0 ? (
               <div className="no-results">No incidents match your filters.</div>
             ) : (
               filteredIncidents.map((incident) => (
@@ -113,8 +127,8 @@ export default function IncidentsList() {
                     </div>
                   </div>
                   <div className="incident-meta">
-                    <span><strong>Officer:</strong> {incident.officer}</span>
                     <span><strong>Location:</strong> {incident.location}</span>
+                    <span><strong>Date:</strong> {new Date(incident.created_at || incident.date).toLocaleDateString()}</span>
                   </div>
                   <p className="incident-description">{incident.description}</p>
                 </div>

@@ -1,8 +1,61 @@
 const express = require('express');
 const router = express.Router();
 const { v4: uuidv4 } = require('uuid');
-const supabase = require('../utils/supabase');
+const { client: supabase } = require('../utils/supabase');
 const { emitRealtimeEvent } = require('../realtime');
+const { requireAuth, requireOfficerOrAdmin } = require('../middleware/auth');
+const {
+  sendApiError,
+  createApiError,
+  createValidationError,
+} = require('../utils/api-error');
+const {
+  validateWith,
+  ensureRequiredString,
+  ensureOptionalString,
+  ensureIsoDateIfPresent,
+  ensureNumberIfPresent,
+  ensureUuidString,
+} = require('../middleware/validate');
+
+router.use(requireAuth, requireOfficerOrAdmin);
+
+const validateCreateIncident = validateWith((req) => {
+  ensureRequiredString(req.body, 'officer_id', 'officer_id');
+  ensureUuidString(req.body.officer_id, 'officer_id', 'officer_id');
+  ensureOptionalString(req.body, 'location', 'location');
+  ensureOptionalString(req.body, 'description', 'description');
+  ensureOptionalString(req.body, 'footage_url', 'footage_url');
+});
+
+const validateDistressIncident = validateWith((req) => {
+  ensureRequiredString(req.body, 'officer_id', 'officer_id');
+  ensureUuidString(req.body.officer_id, 'officer_id', 'officer_id');
+  ensureRequiredString(req.body, 'distress_level', 'distress_level');
+  ensureOptionalString(req.body, 'location', 'location');
+  ensureOptionalString(req.body, 'description', 'description');
+  ensureNumberIfPresent(req.body, 'latitude', 'latitude');
+  ensureNumberIfPresent(req.body, 'longitude', 'longitude');
+});
+
+const validateLocationUpdate = validateWith((req) => {
+  const { latitude, longitude, location } = req.body;
+  if (typeof latitude === 'undefined' && typeof longitude === 'undefined' && typeof location === 'undefined') {
+    throw createValidationError('At least one of latitude, longitude, or location is required');
+  }
+  ensureNumberIfPresent(req.body, 'latitude', 'latitude');
+  ensureNumberIfPresent(req.body, 'longitude', 'longitude');
+  ensureOptionalString(req.body, 'location', 'location');
+});
+
+const validateAcknowledge = validateWith((req) => {
+  ensureOptionalString(req.body, 'responding_unit', 'responding_unit');
+  ensureOptionalString(req.body, 'acknowledged_by', 'acknowledged_by');
+});
+
+function isSupabaseNotFound(error) {
+  return error?.code === 'PGRST116' || /no rows|0 rows/i.test(error?.message || '');
+}
 
 // Get all incidents
 router.get('/', async (req, res) => {
@@ -22,7 +75,7 @@ router.get('/', async (req, res) => {
     if (error) throw error;
     res.json(data);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return sendApiError(res, req, error);
   }
 });
 
@@ -35,15 +88,20 @@ router.get('/:id', async (req, res) => {
       .eq('id', req.params.id)
       .single();
 
-    if (error) throw error;
+    if (error) {
+      if (isSupabaseNotFound(error)) {
+        throw createApiError(404, 'INCIDENT_NOT_FOUND', 'Incident not found');
+      }
+      throw error;
+    }
     res.json(data);
   } catch (error) {
-    res.status(404).json({ error: error.message });
+    return sendApiError(res, req, error);
   }
 });
 
 // Create incident
-router.post('/', async (req, res) => {
+router.post('/', validateCreateIncident, async (req, res) => {
   try {
     const { officer_id, location, description, footage_url } = req.body;
     const id = uuidv4();
@@ -72,7 +130,7 @@ router.post('/', async (req, res) => {
     });
     res.status(201).json(data[0]);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return sendApiError(res, req, error);
   }
 });
 
@@ -95,19 +153,15 @@ router.patch('/:id/flag', async (req, res) => {
     });
     res.json(data[0]);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return sendApiError(res, req, error);
   }
 });
 
 // Create distress incident (officer safety feature)
-router.post('/distress', async (req, res) => {
+router.post('/distress', validateDistressIncident, async (req, res) => {
   try {
     const { officer_id, location, latitude, longitude, distress_level, description } = req.body;
     const id = uuidv4();
-
-    if (!officer_id || !distress_level) {
-      return res.status(400).json({ error: 'officer_id and distress_level are required' });
-    }
 
     const { data, error } = await supabase
       .from('incidents')
@@ -142,12 +196,12 @@ router.post('/distress', async (req, res) => {
 
     res.status(201).json(data[0]);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return sendApiError(res, req, error);
   }
 });
 
 // Update officer location (for tracking distress incidents)
-router.patch('/:id/location', async (req, res) => {
+router.patch('/:id/location', validateLocationUpdate, async (req, res) => {
   try {
     const { latitude, longitude, location } = req.body;
 
@@ -174,12 +228,12 @@ router.patch('/:id/location', async (req, res) => {
 
     res.json(data[0]);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return sendApiError(res, req, error);
   }
 });
 
 // Acknowledge distress incident (command response)
-router.patch('/:id/acknowledge', async (req, res) => {
+router.patch('/:id/acknowledge', validateAcknowledge, async (req, res) => {
   try {
     const { responding_unit, acknowledged_by } = req.body;
 
@@ -205,7 +259,7 @@ router.patch('/:id/acknowledge', async (req, res) => {
 
     res.json(data[0]);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return sendApiError(res, req, error);
   }
 });
 

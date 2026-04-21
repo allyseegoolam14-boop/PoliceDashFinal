@@ -75,6 +75,15 @@ export function formatRealtimeEvent(eventName, payload) {
         detail: `Responding unit: ${payload.respondingUnit || 'en route'}. Command acknowledged at ${new Date(payload.acknowledgedAt).toLocaleTimeString()}`,
         timestamp: payload.emittedAt,
       };
+    case 'evidence:analyzed':
+      return {
+        id: `${eventName}-${payload.complaintId}-${payload.emittedAt}`,
+        badge: 'ANALYSIS',
+        badgeClass: payload.authenticityStatus === 'genuine' ? 'new' : 'alert',
+        title: `Evidence analysis complete for complaint #${payload.complaintId}`,
+        detail: `Authenticity: ${String(payload.authenticityStatus || 'unknown').toUpperCase()} (${payload.confidenceScore || 0}% confidence)`,
+        timestamp: payload.emittedAt,
+      };
     default:
       return null;
   }

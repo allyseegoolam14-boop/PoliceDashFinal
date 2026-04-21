@@ -3,6 +3,7 @@ import './Reports.css';
 
 export default function Reports() {
   const [selectedReport, setSelectedReport] = useState(null);
+  const [activeFilter, setActiveFilter] = useState('All');
 
   const reports = [
     {
@@ -99,9 +100,17 @@ export default function Reports() {
 
   const reportTypes = ['All', 'Monthly', 'Thematic', 'Performance', 'Community', 'Training', 'Disciplinary'];
 
+  const filteredReports = activeFilter === 'All'
+    ? reports
+    : reports.filter((r) => r.type === activeFilter);
+
+  const handlePrint = () => {
+    if (selectedReport) window.print();
+  };
+
   return (
     <div className="reports">
-      <h2>📄 Reports & Documents</h2>
+      <h2>Reports &amp; Documents</h2>
 
       <div className="reports-container">
         <div className="reports-list">
@@ -110,12 +119,8 @@ export default function Reports() {
             {reportTypes.map((type) => (
               <button
                 key={type}
-                className="filter-btn"
-                style={{
-                  background: type === 'All' ? '#003d5c' : 'transparent',
-                  color: type === 'All' ? 'white' : '#003d5c',
-                }}
-                onClick={() => setSelectedReport(null)}
+                className={`filter-btn${activeFilter === type ? ' active' : ''}`}
+                onClick={() => { setActiveFilter(type); setSelectedReport(null); }}
               >
                 {type}
               </button>
@@ -123,7 +128,7 @@ export default function Reports() {
           </div>
 
           <div className="reports-entries">
-            {reports.map((report) => (
+            {filteredReports.map((report) => (
               <div
                 key={report.id}
                 className={`report-entry ${report.status.toLowerCase()}`}
@@ -176,9 +181,8 @@ export default function Reports() {
             </div>
 
             <div className="report-actions">
-              <button className="btn btn-primary">📥 Download PDF</button>
-              <button className="btn btn-secondary">🖨️ Print</button>
-              <button className="btn btn-secondary">📧 Email</button>
+              <button className="btn btn-primary" onClick={handlePrint}>Download / Print</button>
+              <button className="btn btn-secondary" onClick={handlePrint}>Print Report</button>
             </div>
           </div>
         )}

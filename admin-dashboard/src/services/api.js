@@ -18,6 +18,19 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    if (status === 401) {
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('user');
+      window.dispatchEvent(new CustomEvent('auth:expired'));
+    }
+    return Promise.reject(error);
+  }
+);
+
 // Incidents API
 export const incidentsApi = {
   getAll: (filters = {}) => apiClient.get('/incidents', { params: filters }),
@@ -29,9 +42,55 @@ export const incidentsApi = {
 // Complaints API
 export const complaintsApi = {
   getAll: () => apiClient.get('/complaints'),
+  getAllAdmin: () => apiClient.get('/complaints/admin'),
   getById: (id) => apiClient.get(`/complaints/${id}`),
+  getEvidenceSignedUrl: (id, index) => apiClient.get(`/complaints/${id}/evidence/${index}`),
   updateStatus: (id, status, findings) =>
     apiClient.patch(`/complaints/${id}/status`, { status, findings }),
+  verifyEvidence: (id, index, verifiedStatus, reason) =>
+    apiClient.patch(`/complaints/${id}/verify-evidence/${index}`, {
+      verified_status: verifiedStatus,
+      reason,
+    }),
+  reverifyEvidence: (id, index) => apiClient.post(`/complaints/${id}/reverify-evidence/${index}`),
+};
+
+// Dashcam recordings API
+export const recordingsApi = {
+  getAll: (filters = {}) => apiClient.get('/recordings', { params: filters }),
+  upload: ({ file, recordedAt, notes, incidentId, status }) => {
+    const formData = new FormData();
+    formData.append('recording', file);
+    formData.append('recorded_at', recordedAt);
+    if (notes) formData.append('notes', notes);
+    if (incidentId) formData.append('incident_id', incidentId);
+    if (status) formData.append('status', status);
+
+    return apiClient.post('/recordings/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+  getSignedUrl: (id) => apiClient.get(`/recordings/${id}/signed-url`),
+  update: (id, payload) => apiClient.patch(`/recordings/${id}`, payload),
+  archive: (id) => apiClient.delete(`/recordings/${id}`),
+};
+
+// Near-live streaming API
+export const streamingApi = {
+  list: (params = {}) => apiClient.get('/streaming', { params }),
+  getById: (id) => apiClient.get(`/streaming/${id}`),
+  init: ({ incidentId, deviceId, notes } = {}) => apiClient.post('/streaming/init', {
+    incident_id: incidentId || null,
+    device_id: deviceId || null,
+    notes: notes || null,
+  }),
+  heartbeat: (id) => apiClient.post(`/streaming/${id}/heartbeat`),
+  getManifestText: (id) =>
+    apiClient.get(`/streaming/${id}/manifest`, {
+      responseType: 'text',
+      transformResponse: [(value) => value],
+    }),
+  finalize: (id) => apiClient.post(`/streaming/${id}/finalize`),
 };
 
 // Users API

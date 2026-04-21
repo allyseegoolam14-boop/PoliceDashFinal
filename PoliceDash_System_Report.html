@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PoliceDash – Full System Technical Report</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 13px; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #1a202c;
+      background: #fff;
+      line-height: 1.65;
+    }
+
+    /* ── Print ── */
+    @media print {
+      .no-print { display: none !important; }
+      body { font-size: 11pt; }
+      .page-break { page-break-before: always; }
+      h1, h2, h3 { page-break-after: avoid; }
+      table, pre { page-break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+
+    /* ── Cover Page ── */
+    .cover {
+      background: linear-gradient(135deg, #0f2245 0%, #1a3a6e 50%, #1e4db7 100%);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 60px 40px;
+    }
+    .cover-badge {
+      background: rgba(255,255,255,0.15);
+      border: 2px solid rgba(255,255,255,0.4);
+      border-radius: 50%;
+      width: 110px; height: 110px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3.2rem;
+      margin-bottom: 30px;
+    }
+    .cover h1 { font-size: 2.8rem; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 10px; }
+    .cover h2 { font-size: 1.2rem; font-weight: 300; opacity: 0.85; margin-bottom: 40px; }
+    .cover-meta {
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 24px 40px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 48px;
+      text-align: left;
+      min-width: 420px;
+    }
+    .cover-meta .label { font-size: 0.75rem; opacity: 0.65; text-transform: uppercase; letter-spacing: 1px; }
+    .cover-meta .value { font-size: 1rem; font-weight: 600; }
+    .cover-divider { width: 80px; height: 3px; background: #60a5fa; border-radius: 2px; margin: 30px auto; }
+    .cover-subtitle { font-size: 0.92rem; opacity: 0.75; max-width: 520px; line-height: 1.8; }
+
+    /* ── Layout ── */
+    .content { max-width: 960px; margin: 0 auto; padding: 48px 40px; }
+
+    /* ── Headings ── */
+    h1 { font-size: 2.2rem; color: #0f2245; border-bottom: 3px solid #1e4db7; padding-bottom: 10px; margin-bottom: 20px; }
+    h2 { font-size: 1.5rem; color: #1a3a6e; margin: 36px 0 14px; border-left: 4px solid #1e4db7; padding-left: 12px; }
+    h3 { font-size: 1.15rem; color: #1e4db7; margin: 24px 0 10px; }
+    h4 { font-size: 1rem; color: #2d3748; margin: 18px 0 8px; font-weight: 600; }
+
+    /* ── Paragraph & Lists ── */
+    p { margin-bottom: 10px; }
+    ul, ol { padding-left: 22px; margin-bottom: 12px; }
+    li { margin-bottom: 5px; }
+
+    /* ── Section Divider ── */
+    .section-divider { border: none; border-top: 1px solid #e2e8f0; margin: 40px 0; }
+
+    /* ── Info Boxes ── */
+    .callout {
+      border-left: 4px solid #1e4db7;
+      background: #ebf4ff;
+      padding: 14px 18px;
+      border-radius: 0 8px 8px 0;
+      margin: 16px 0;
+      font-size: 0.9rem;
+    }
+    .callout.warning { border-color: #f59e0b; background: #fffbeb; }
+    .callout.success { border-color: #10b981; background: #ecfdf5; }
+    .callout.danger  { border-color: #ef4444; background: #fef2f2; }
+
+    /* ── Tech Pill Tags ── */
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .tag {
+      background: #1e4db7;
+      color: #fff;
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+    .tag.green  { background: #059669; }
+    .tag.gray   { background: #64748b; }
+    .tag.orange { background: #d97706; }
+    .tag.red    { background: #dc2626; }
+    .tag.purple { background: #7c3aed; }
+    .tag.teal   { background: #0891b2; }
+
+    /* ── Tables ── */
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.87rem; }
+    thead tr { background: #0f2245; color: #fff; }
+    thead th { padding: 10px 14px; text-align: left; font-weight: 600; }
+    tbody tr:nth-child(even) { background: #f7faff; }
+    tbody tr:hover { background: #eef4ff; }
+    td, th { border: 1px solid #d1dbe8; padding: 9px 14px; vertical-align: top; }
+    td code { background: #e8f0fe; color: #1e4db7; padding: 1px 5px; border-radius: 3px; font-size: 0.83rem; }
+
+    /* ── Code blocks ── */
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 18px 22px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      margin: 14px 0;
+    }
+    code { font-family: 'Consolas', 'Courier New', monospace; }
+    p code, li code {
+      background: #eef2ff;
+      color: #3730a3;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.84rem;
+    }
+
+    /* ── Feature Cards ── */
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; margin: 18px 0; }
+    .card {
+      border: 1px solid #d1dbe8;
+      border-radius: 10px;
+      padding: 18px;
+      background: #fafbff;
+    }
+    .card-icon { font-size: 1.8rem; margin-bottom: 8px; }
+    .card h4 { margin: 0 0 6px; color: #0f2245; font-size: 0.97rem; }
+    .card p  { font-size: 0.82rem; color: #4a5568; margin: 0; }
+
+    /* ── Architecture Diagram (ASCII art substitute) ── */
+    .arch-box {
+      border: 2px solid #1e4db7;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 8px 0;
+      background: #f0f6ff;
+    }
+    .arch-label { font-weight: 700; color: #0f2245; font-size: 0.9rem; }
+    .arch-sub   { font-size: 0.8rem; color: #4a5568; margin-top: 4px; }
+    .arch-arrow { text-align: center; font-size: 1.3rem; color: #1e4db7; margin: 4px 0; }
+
+    /* ── Status badges ── */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-blue   { background: #dbeafe; color: #1d4ed8; }
+    .badge-green  { background: #d1fae5; color: #065f46; }
+    .badge-yellow { background: #fef3c7; color: #92400e; }
+    .badge-red    { background: #fee2e2; color: #991b1b; }
+    .badge-gray   { background: #f1f5f9; color: #475569; }
+
+    /* ── TOC ── */
+    .toc { background: #f8faff; border: 1px solid #d1dbe8; border-radius: 10px; padding: 24px 28px; margin: 24px 0; }
+    .toc h3 { margin-top: 0; color: #0f2245; }
+    .toc ol { counter-reset: toc; padding-left: 16px; }
+    .toc ol li { margin-bottom: 6px; }
+    .toc a { color: #1e4db7; text-decoration: none; font-size: 0.9rem; }
+    .toc a:hover { text-decoration: underline; }
+    .toc .sub { padding-left: 18px; margin-top: 4px; }
+    .toc .sub li { font-size: 0.83rem; margin-bottom: 3px; }
+
+    /* ── Endpoint table ── */
+    .method { font-weight: 700; font-size: 0.78rem; padding: 2px 8px; border-radius: 4px; }
+    .get    { background: #d1fae5; color: #065f46; }
+    .post   { background: #dbeafe; color: #1d4ed8; }
+    .patch  { background: #fef3c7; color: #92400e; }
+    .delete { background: #fee2e2; color: #991b1b; }
+
+    /* ── Print Hint Button ── */
+    .print-btn {
+      position: fixed; bottom: 28px; right: 28px;
+      background: #1e4db7; color: #fff;
+      border: none; cursor: pointer;
+      padding: 12px 22px; border-radius: 30px;
+      font-size: 0.9rem; font-weight: 600;
+      box-shadow: 0 4px 14px rgba(30,77,183,0.45);
+      z-index: 999;
+    }
+    .print-btn:hover { background: #1a3a89; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     COVER PAGE
+═══════════════════════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="cover-badge">🚔</div>
+  <h1>PoliceDash</h1>
+  <h2>Police Accountability &amp; Public Transparency System</h2>
+  <div class="cover-divider"></div>
+  <div class="cover-meta">
+    <div>
+      <div class="label">Document Type</div>
+      <div class="value">Full System Technical Report</div>
+    </div>
+    <div>
+      <div class="label">Date</div>
+      <div class="value">April 12, 2026</div>
+    </div>
+    <div>
+      <div class="label">Version</div>
+      <div class="value">1.0.0 (Production)</div>
+    </div>
+    <div>
+      <div class="label">Classification</div>
+      <div class="value">Internal / Confidential</div>
+    </div>
+  </div>
+  <div class="cover-divider"></div>
+  <p class="cover-subtitle">
+    This document provides an exhaustive technical description of every component,
+    platform, feature, API endpoint, and security control within the PoliceDash system —
+    suitable for audit, handover, or academic submission.
+  </p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MAIN CONTENT
+═══════════════════════════════════════════════════════════════ -->
+<div class="content">
+
+  <!-- PRINT BUTTON -->
+  <button class="print-btn no-print" onclick="window.print()">🖨️ Print / Save as PDF</button>
+
+  <!-- ── TABLE OF CONTENTS ── -->
+  <div class="toc">
+    <h3>📋 Table of Contents</h3>
+    <ol>
+      <li><a href="#sec1">System Overview &amp; Purpose</a></li>
+      <li><a href="#sec2">Technology Stack</a>
+        <ul class="sub">
+          <li><a href="#sec2-1">Backend Technologies</a></li>
+          <li><a href="#sec2-2">Frontend Technologies</a></li>
+          <li><a href="#sec2-3">Database &amp; Cloud Platform</a></li>
+          <li><a href="#sec2-4">IoT / Edge Device Layer</a></li>
+        </ul>
+      </li>
+      <li><a href="#sec3">System Architecture</a></li>
+      <li><a href="#sec4">Database Schema</a>
+        <ul class="sub">
+          <li><a href="#sec4-1">users</a></li>
+          <li><a href="#sec4-2">incidents</a></li>
+          <li><a href="#sec4-3">complaints</a></li>
+          <li><a href="#sec4-4">dashcam_recordings</a></li>
+          <li><a href="#sec4-5">live_streams</a></li>
+          <li><a href="#sec4-6">stream_segments</a></li>
+        </ul>
+      </li>
+      <li><a href="#sec5">Backend – Node.js / Express API</a>
+        <ul class="sub">
+          <li><a href="#sec5-1">Server Bootstrap &amp; Middleware</a></li>
+          <li><a href="#sec5-2">Authentication System</a></li>
+          <li><a href="#sec5-3">Incidents Module</a></li>
+          <li><a href="#sec5-4">Complaints Module</a></li>
+          <li><a href="#sec5-5">Users Module</a></li>
+          <li><a href="#sec5-6">Dashcam Recordings Module</a></li>
+          <li><a href="#sec5-7">Live Streaming Module</a></li>
+          <li><a href="#sec5-8">Real-Time Events (Socket.IO)</a></li>
+          <li><a href="#sec5-9">Stale Stream Reaper (Background Job)</a></li>
+        </ul>
+      </li>
+      <li><a href="#sec6">Admin Dashboard</a>
+        <ul class="sub">
+          <li><a href="#sec6-1">Dashboard Overview</a></li>
+          <li><a href="#sec6-2">Incidents List</a></li>
+          <li><a href="#sec6-3">Complaints Management</a></li>
+          <li><a href="#sec6-4">Users Management</a></li>
+          <li><a href="#sec6-5">Dashcam Recordings</a></li>
+          <li><a href="#sec6-6">Live Monitoring</a></li>
+          <li><a href="#sec6-7">Statistics</a></li>
+          <li><a href="#sec6-8">Reports</a></li>
+        </ul>
+      </li>
+      <li><a href="#sec7">Public Portal</a>
+        <ul class="sub">
+          <li><a href="#sec7-1">Complaint Submission Form</a></li>
+          <li><a href="#sec7-2">Complaint Tracking</a></li>
+        </ul>
+      </li>
+      <li><a href="#sec8">IoT / Raspberry Pi Bodycam Uploader</a></li>
+      <li><a href="#sec9">Complete API Reference</a></li>
+      <li><a href="#sec10">Security Architecture</a></li>
+      <li><a href="#sec11">Storage &amp; File Management</a></li>
+      <li><a href="#sec12">Configuration &amp; Environment Variables</a></li>
+      <li><a href="#sec13">Ports &amp; Deployment</a></li>
+      <li><a href="#sec14">Dependencies Summary</a></li>
+    </ol>
+  </div>
+
+  <!-- ════════════════════════════════════
+       SECTION 1 – OVERVIEW
+  ════════════════════════════════════ -->
+  <h1 id="sec1">1. System Overview &amp; Purpose</h1>
+  <p>
+    <strong>PoliceDash</strong> is a three-tier web platform designed to promote police accountability and
+    public transparency. It connects three categories of stakeholders:
+  </p>
+  <ul>
+    <li><strong>Police Officers</strong> – can log incidents, upload dashcam footage, and stream live bodycam video.</li>
+    <li><strong>Administrators / Command</strong> – manage officers, review incidents, process citizen complaints, monitor live streams, and generate statistical reports.</li>
+    <li><strong>Citizens / Public</strong> – submit complaints with evidence, and track the progress of their cases through a dedicated public portal.</li>
+  </ul>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">🏛️</div>
+      <h4>Accountability Layer</h4>
+      <p>Incident records, dashcam videos and distress alerts create an immutable chain of evidence for governance.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔍</div>
+      <h4>Transparency Layer</h4>
+      <p>Citizens can submit complaints and track investigation status in real time without needing to contact the department.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">📡</div>
+      <h4>Real-Time Layer</h4>
+      <p>Socket.IO pushes live events (distress alerts, new complaints, GPS updates) to every connected admin session instantly.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎥</div>
+      <h4>Bodycam Streaming</h4>
+      <p>Raspberry Pi devices capture video in 4-second segments and upload continuously, producing a near-live stream visible from the admin dashboard.</p>
+    </div>
+  </div>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 2 – TECHNOLOGY STACK
+  ════════════════════════════════════ -->
+  <h1 id="sec2">2. Technology Stack</h1>
+
+  <h2 id="sec2-1">2.1 Backend Technologies</h2>
+  <div class="tags">
+    <span class="tag">Node.js ≥ 16</span>
+    <span class="tag green">Express 4</span>
+    <span class="tag orange">Socket.IO 4</span>
+    <span class="tag gray">jsonwebtoken 9</span>
+    <span class="tag gray">bcryptjs 2</span>
+    <span class="tag red">Helmet 8</span>
+    <span class="tag teal">multer 2</span>
+    <span class="tag gray">express-rate-limit 7</span>
+    <span class="tag gray">dotenv 16</span>
+    <span class="tag purple">uuid 9</span>
+    <span class="tag green">nodemon (dev)</span>
+    <span class="tag gray">pdfkit 0.18</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Package</th><th>Version</th><th>Role</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>express</code></td><td>^4.18</td><td>Core HTTP framework – routing, middleware pipeline</td></tr>
+      <tr><td><code>@supabase/supabase-js</code></td><td>^2.38</td><td>Supabase client – database queries &amp; storage operations</td></tr>
+      <tr><td><code>socket.io</code></td><td>^4.8</td><td>WebSocket server for real-time event broadcasting</td></tr>
+      <tr><td><code>jsonwebtoken</code></td><td>^9.0</td><td>Signs and verifies JWT tokens for session authentication</td></tr>
+      <tr><td><code>bcryptjs</code></td><td>^2.4</td><td>Password hashing (bcrypt) for secure credential storage</td></tr>
+      <tr><td><code>multer</code></td><td>^2.0</td><td>Multipart/form-data handler for file uploads (evidence + recordings)</td></tr>
+      <tr><td><code>helmet</code></td><td>^8.1</td><td>Sets security-related HTTP response headers</td></tr>
+      <tr><td><code>cors</code></td><td>^2.8</td><td>Cross-Origin Resource Sharing with allowlist enforcement</td></tr>
+      <tr><td><code>express-rate-limit</code></td><td>^7.5</td><td>Rate-limits all API requests (default 400 / 15 min)</td></tr>
+      <tr><td><code>dotenv</code></td><td>^16.6</td><td>Loads environment variables from <code>.env</code></td></tr>
+      <tr><td><code>uuid</code></td><td>^9.0</td><td>Generates UUIDv4 for all database primary keys</td></tr>
+      <tr><td><code>pdfkit</code></td><td>^0.18</td><td>Server-side PDF generation for report downloads</td></tr>
+      <tr><td><code>nodemon</code></td><td>^3.0 (dev)</td><td>Auto-restarts server on file change during development</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sec2-2">2.2 Frontend Technologies</h2>
+  <div class="tags">
+    <span class="tag">React 18</span>
+    <span class="tag green">Vite 4</span>
+    <span class="tag teal">React Router 6</span>
+    <span class="tag orange">Recharts 3</span>
+    <span class="tag gray">Axios 1</span>
+    <span class="tag orange">Socket.IO Client 4</span>
+    <span class="tag gray">date-fns 2</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Package</th><th>Version</th><th>Role</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>react</code> + <code>react-dom</code></td><td>^18.2</td><td>UI component framework with concurrent rendering</td></tr>
+      <tr><td><code>vite</code></td><td>^4.4</td><td>Lightning-fast HMR dev server &amp; production bundler</td></tr>
+      <tr><td><code>@vitejs/plugin-react</code></td><td>^4.0</td><td>Vite plugin for React JSX transform &amp; Fast Refresh</td></tr>
+      <tr><td><code>react-router-dom</code></td><td>^6.16</td><td>Client-side routing with nested routes &amp; loaders</td></tr>
+      <tr><td><code>recharts</code></td><td>^3.8</td><td>Composable chart library (Bar, Pie, Line, Radar)</td></tr>
+      <tr><td><code>axios</code></td><td>^1.5</td><td>HTTP client with interceptors for auth token injection</td></tr>
+      <tr><td><code>socket.io-client</code></td><td>^4.8</td><td>WebSocket client connecting to the Socket.IO server</td></tr>
+      <tr><td><code>date-fns</code></td><td>^2.30</td><td>Date formatting, parsing and comparison utilities</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sec2-3">2.3 Database &amp; Cloud Platform — Supabase</h2>
+  <div class="tags">
+    <span class="tag teal">Supabase</span>
+    <span class="tag blue">PostgreSQL 15</span>
+    <span class="tag green">Row Level Security</span>
+    <span class="tag orange">Supabase Storage</span>
+  </div>
+
+  <p>
+    <strong>Supabase</strong> is a Firebase-alternative built on top of <strong>PostgreSQL 15</strong>.
+    It provides the following services used in PoliceDash:
+  </p>
+  <ul>
+    <li><strong>Managed PostgreSQL database</strong> – all application data (users, incidents, complaints, recordings, streams).</li>
+    <li><strong>Row Level Security (RLS)</strong> – fine-grained per-row access control enforced at the database level, ensuring officers can only see their own records.</li>
+    <li><strong>Supabase Storage</strong> – S3-compatible object storage for evidence files, dashcam recordings, and stream segment video files. The primary bucket is <code>complaint-evidence</code>, with sub-paths for each upload type.</li>
+    <li><strong>Signed URLs</strong> – time-limited secure download links (default 900 s / 15 min) generated server-side and returned to authenticated clients.</li>
+    <li><strong>Supabase JS SDK v2</strong> – used server-side only with the <em>service role key</em> to bypass RLS for admin operations.</li>
+    <li><strong>SQL Migrations</strong> – five sequential migration scripts (<code>001</code>–<code>005</code>) manage schema evolution in order.</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr><th>Supabase Feature</th><th>Used For</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>PostgreSQL (primary DB)</td><td>All structured data (users, incidents, complaints, recordings, streams)</td></tr>
+      <tr><td>Storage – <code>complaint-evidence</code> bucket</td><td>Citizen evidence uploads (images, video, PDF, Word, text)</td></tr>
+      <tr><td>Storage – <code>dashcam</code> path</td><td>Officer-uploaded full dashcam recording files</td></tr>
+      <tr><td>Storage – <code>stream-segments</code> path</td><td>Raspberry Pi near-live video segments</td></tr>
+      <tr><td>Row Level Security (RLS)</td><td>Officers see only their own rows; admins bypass via service role</td></tr>
+      <tr><td>Signed URLs</td><td>15-minute download URLs for private evidence and recordings</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sec2-4">2.4 IoT / Edge Device Layer</h2>
+  <div class="tags">
+    <span class="tag green">Python 3</span>
+    <span class="tag gray">Raspberry Pi</span>
+    <span class="tag orange">ffmpeg</span>
+    <span class="tag teal">requests (HTTP)</span>
+  </div>
+
+  <p>
+    A Python 3 script (<code>backend/scripts/pi_stream_uploader.py</code>) runs on the <strong>Raspberry Pi bodycam device</strong>.
+    It uses <strong>ffmpeg</strong> to continuously capture video from the camera (<code>/dev/video0</code>) into 4-second MP4 segments,
+    then uploads each segment in sequence to the backend streaming API.
+  </p>
+  <ul>
+    <li>Requires: <code>python3</code>, <code>ffmpeg</code>, <code>requests</code> library.</li>
+    <li>Authenticates using an officer JWT token passed as a CLI argument.</li>
+    <li>Sends periodic heartbeats (every 10 s by default) to prevent stale-stream auto-failure.</li>
+    <li>Handles up to 5 retries per segment with exponential back-off.</li>
+    <li>Gracefully finalises the stream on SIGINT / SIGTERM.</li>
+  </ul>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 3 – ARCHITECTURE
+  ════════════════════════════════════ -->
+  <h1 id="sec3">3. System Architecture</h1>
+  <p>PoliceDash follows a classic three-tier architecture augmented with an IoT edge layer and a real-time WebSocket channel:</p>
+
+  <div style="display:grid; grid-template-columns: 1fr; gap:6px; max-width:600px; margin: 20px auto;">
+    <div class="arch-box" style="background:#e8f0fe;">
+      <div class="arch-label">🌐 Tier 1 — Client Frontends (Browsers)</div>
+      <div class="arch-sub">
+        <strong>Admin Dashboard</strong> – React 18 / Vite (Port 3000) &nbsp;|&nbsp;
+        <strong>Public Portal</strong> – React 18 / Vite (Port 3002)
+      </div>
+    </div>
+    <div class="arch-arrow">⬆️ HTTPS + WebSocket (Socket.IO) ⬇️</div>
+    <div class="arch-box" style="background:#dbeafe;">
+      <div class="arch-label">⚙️ Tier 2 — Express.js REST API + Socket.IO Server (Port 3001)</div>
+      <div class="arch-sub">
+        Auth · Incidents · Complaints · Users · Recordings · Streaming routes<br />
+        Helmet · CORS allowlist · Rate Limiter · JWT Middleware · Multer<br />
+        Real-time event broadcaster · Stale Stream Reaper (background job)
+      </div>
+    </div>
+    <div class="arch-arrow">⬆️ Supabase JS SDK (service-role) ⬇️</div>
+    <div class="arch-box" style="background:#d1fae5;">
+      <div class="arch-label">🗄️ Tier 3 — Supabase (PostgreSQL + Object Storage)</div>
+      <div class="arch-sub">
+        6 tables · RLS policies · Indexes · Migrations 001–005<br />
+        Storage bucket: <code>complaint-evidence</code> (evidence / recordings / stream segments)
+      </div>
+    </div>
+    <div class="arch-arrow">📡 Upload API (JWT-authenticated HTTP POST) ⬇️</div>
+    <div class="arch-box" style="background:#fef3c7;">
+      <div class="arch-label">🎥 Edge Layer — Raspberry Pi Bodycam</div>
+      <div class="arch-sub">Python 3 + ffmpeg · 4-second MP4 segments · 720p / 20fps · heartbeat every 10 s</div>
+    </div>
+  </div>
+
+  <h3>Communication Protocols</h3>
+  <table>
+    <thead><tr><th>Channel</th><th>Protocol</th><th>Direction</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>Browser ↔ API</td><td>HTTP/S REST + JSON</td><td>Request / Response</td><td>All CRUD operations</td></tr>
+      <tr><td>Browser ↔ API</td><td>WebSocket (Socket.IO)</td><td>Server → Client (push)</td><td>Real-time events (distress, complaints, incidents)</td></tr>
+      <tr><td>Raspberry Pi → API</td><td>HTTP POST (JWT Bearer)</td><td>Upload</td><td>Segment files, heartbeat, stream init/finalize</td></tr>
+      <tr><td>Backend → Supabase</td><td>HTTPS (Supabase SDK)</td><td>Read / Write</td><td>All DB queries and storage operations</td></tr>
+    </tbody>
+  </table>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 4 – DATABASE SCHEMA
+  ════════════════════════════════════ -->
+  <div class="page-break"></div>
+  <h1 id="sec4">4. Database Schema</h1>
+  <p>The database consists of <strong>6 tables</strong> hosted in the <code>public</code> schema of Supabase PostgreSQL.
+  All primary keys are <code>UUID</code> generated by <code>gen_random_uuid()</code>. All timestamps are stored
+  as <code>TIMESTAMP WITH TIME ZONE</code>. Row Level Security is enabled on every table.</p>
+
+  <h2 id="sec4-1">4.1 <code>users</code></h2>
+  <p>Stores officer and administrator accounts. Used for authentication and as a foreign-key target for all other tables.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>UUID</td><td>PK, default gen_random_uuid()</td><td>Unique identifier</td></tr>
+      <tr><td><code>name</code></td><td>VARCHAR(255)</td><td>NOT NULL</td><td>Full display name</td></tr>
+      <tr><td><code>email</code></td><td>VARCHAR(255)</td><td>NOT NULL, UNIQUE</td><td>Login email address</td></tr>
+      <tr><td><code>role</code></td><td>VARCHAR(50)</td><td>NOT NULL, CHECK IN ('officer','admin')</td><td>Access level</td></tr>
+      <tr><td><code>badge_number</code></td><td>VARCHAR(50)</td><td>nullable</td><td>Police badge/warrant number</td></tr>
+      <tr><td><code>department</code></td><td>VARCHAR(255)</td><td>nullable</td><td>Division or department</td></tr>
+      <tr><td><code>password_hash</code></td><td>TEXT</td><td>nullable (added migration 004)</td><td>bcrypt hash of the account password</td></tr>
+      <tr><td><code>created_at</code></td><td>TIMESTAMPTZ</td><td>default NOW()</td><td>Account creation timestamp</td></tr>
+      <tr><td><code>updated_at</code></td><td>TIMESTAMPTZ</td><td>default NOW()</td><td>Last update timestamp</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sec4-2">4.2 <code>incidents</code></h2>
+  <p>Logs field incidents recorded by officers. Also used as the parent record for distress alerts with GPS co-ordinates.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>UUID</td><td>PK</td><td></td></tr>
+      <tr><td><code>officer_id</code></td><td>UUID</td><td>FK → users(id)</td><td>Officer who created the incident</td></tr>
+      <tr><td><code>location</code></td><td>VARCHAR(255)</td><td>nullable</td><td>Free-text location description</td></tr>
+      <tr><td><code>latitude</code></td><td>NUMERIC</td><td>nullable (migration 001)</td><td>GPS latitude (distress)</td></tr>
+      <tr><td><code>longitude</code></td><td>NUMERIC</td><td>nullable (migration 001)</td><td>GPS longitude (distress)</td></tr>
+      <tr><td><code>description</code></td><td>TEXT</td><td>nullable</td><td>Narrative description</td></tr>
+      <tr><td><code>footage_url</code></td><td>VARCHAR(500)</td><td>nullable</td><td>External footage URL (legacy)</td></tr>
+      <tr><td><code>incident_date</code></td><td>TIMESTAMPTZ</td><td>NOT NULL</td><td>When the incident occurred</td></tr>
+      <tr><td><code>is_flagged</code></td><td>BOOLEAN</td><td>default FALSE</td><td>Flagged for admin review</td></tr>
+      <tr><td><code>flagged_reason</code></td><td>TEXT</td><td>nullable</td><td>Reason for flagging</td></tr>
+      <tr><td><code>flagged_at</code></td><td>TIMESTAMPTZ</td><td>nullable</td><td>When it was flagged</td></tr>
+      <tr><td><code>is_distress</code></td><td>BOOLEAN</td><td>default FALSE (migration 001)</td><td>Officer distress alert flag</td></tr>
+      <tr><td><code>distress_level</code></td><td>VARCHAR(20)</td><td>nullable (migration 001)</td><td>'low', 'medium', 'high', 'critical'</td></tr>
+      <tr><td><code>acknowledged_by</code></td><td>VARCHAR(255)</td><td>nullable</td><td>Command officer who acknowledged</td></tr>
+      <tr><td><code>acknowledged_at</code></td><td>TIMESTAMPTZ</td><td>nullable</td><td>Acknowledgement timestamp</td></tr>
+      <tr><td><code>responding_unit</code></td><td>VARCHAR(255)</td><td>nullable</td><td>Unit dispatched in response</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sec4-3">4.3 <code>complaints</code></h2>
+  <p>Stores citizen-submitted complaints, including all uploaded evidence metadata.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>UUID</td><td>PK</td><td></td></tr>
+      <tr><td><code>citizen_name</code></td><td>VARCHAR(255)</td><td>NOT NULL</td><td>Name of the complainant</td></tr>
+      <tr><td><code>citizen_email</code></td><td>VARCHAR(255)</td><td>NOT NULL</td><td>Contact email</td></tr>
+      <tr><td><code>description</code></td><td>TEXT</td><td>NOT NULL</td><td>Full complaint narrative</td></tr>
+      <tr><td><code>incident_date</code></td><td>TIMESTAMPTZ</td><td>nullable</td><td>Date the incident occurred</td></tr>
+      <tr><td><code>officer_id</code></td><td>UUID</td><td>FK → users(id), nullable</td><td>Officer complained about (if resolved to an account)</td></tr>
+      <tr><td><code>location</code></td><td>VARCHAR(255)</td><td>nullable</td><td>Location of the incident</td></tr>
+      <tr><td><code>evidence_urls</code></td><td>TEXT[]</td><td>default []</td><td>Supabase Storage signed URLs</td></tr>
+      <tr><td><code>evidence_paths</code></td><td>TEXT[]</td><td>default []</td><td>Storage object paths</td></tr>
+      <tr><td><code>evidence_file_names</code></td><td>TEXT[]</td><td>default []</td><td>Original file names</td></tr>
+      <tr><td><code>evidence_mime_types</code></td><td>TEXT[]</td><td>default []</td><td>MIME types (e.g., image/jpeg)</td></tr>
+      <tr><td><code>evidence_sizes</code></td><td>INTEGER[]</td><td>default []</td><td>File sizes in bytes</td></tr>
+      <tr><td><code>evidence_uploaded_at</code></td><td>TIMESTAMPTZ[]</td><td>default []</td><td>Upload timestamps per file</td></tr>
+      <tr><td><code>status</code></td><td>VARCHAR(50)</td><td>CHECK IN ('submitted','under_review','resolved','closed'), default 'submitted'</td><td>Case lifecycle state</td></tr>
+      <tr><td><code>findings</code></td><td>TEXT</td><td>nullable</td><td>Admin investigation findings</td></tr>
+      <tr><td><code>created_at</code></td><td>TIMESTAMPTZ</td><td>default NOW()</td><td></td></tr>
+      <tr><td><code>updated_at</code></td><td>TIMESTAMPTZ</td><td>default NOW()</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sec4-4">4.4 <code>dashcam_recordings</code></h2>
+  <p>Stores metadata for officer-uploaded full dashcam video files (large uploads up to 250 MB).</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>UUID</td><td>PK</td><td></td></tr>
+      <tr><td><code>officer_id</code></td><td>UUID</td><td>NOT NULL, FK → users(id)</td><td>Uploading officer</td></tr>
+      <tr><td><code>incident_id</code></td><td>UUID</td><td>FK → incidents(id), nullable</td><td>Linked incident</td></tr>
+      <tr><td><code>recording_path</code></td><td>TEXT</td><td>NOT NULL</td><td>Storage path: <code>dashcam/&lt;officer_id&gt;/&lt;timestamp&gt;-&lt;uuid&gt;-&lt;name&gt;</code></td></tr>
+      <tr><td><code>file_name</code></td><td>TEXT</td><td>NOT NULL</td><td>Sanitised original filename</td></tr>
+      <tr><td><code>mime_type</code></td><td>TEXT</td><td>NOT NULL</td><td>MIME type (video/*, audio/*)</td></tr>
+      <tr><td><code>size_bytes</code></td><td>INTEGER</td><td>NOT NULL</td><td>File size in bytes</td></tr>
+      <tr><td><code>recorded_at</code></td><td>TIMESTAMPTZ</td><td>NOT NULL</td><td>When the recording was captured</td></tr>
+      <tr><td><code>notes</code></td><td>TEXT</td><td>nullable</td><td>Officer notes</td></tr>
+      <tr><td><code>status</code></td><td>VARCHAR(50)</td><td>CHECK IN ('uploaded','under_review','approved','rejected','archived')</td><td>Review lifecycle state</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sec4-5">4.5 <code>live_streams</code></h2>
+  <p>Represents a bodycam streaming session initiated by a Raspberry Pi device. Each session is time-bounded and heartbeat-monitored.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>UUID</td><td>PK</td><td></td></tr>
+      <tr><td><code>officer_id</code></td><td>UUID</td><td>NOT NULL, FK → users(id)</td><td>Officer whose device is streaming</td></tr>
+      <tr><td><code>incident_id</code></td><td>UUID</td><td>FK → incidents(id), nullable</td><td>Linked incident (optional)</td></tr>
+      <tr><td><code>device_id</code></td><td>VARCHAR(100)</td><td>nullable</td><td>Bodycam hardware identifier (e.g., <code>pi-unit-01</code>)</td></tr>
+      <tr><td><code>status</code></td><td>VARCHAR(50)</td><td>CHECK IN ('initializing','active','finalizing','completed','failed')</td><td>Stream lifecycle state</td></tr>
+      <tr><td><code>started_at</code></td><td>TIMESTAMPTZ</td><td>NOT NULL</td><td>Stream session start time</td></tr>
+      <tr><td><code>ended_at</code></td><td>TIMESTAMPTZ</td><td>nullable</td><td>Set when status becomes 'completed' or 'failed'</td></tr>
+      <tr><td><code>last_heartbeat_at</code></td><td>TIMESTAMPTZ</td><td>nullable</td><td>Timestamp of most recent heartbeat from device</td></tr>
+      <tr><td><code>notes</code></td><td>TEXT</td><td>nullable</td><td>Session notes</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Stream status lifecycle:</strong> <code>initializing</code> → <code>active</code> → <code>finalizing</code> → <code>completed</code> / <code>failed</code></p>
+  <p>A stream that does not send a heartbeat within 25 s is marked <em>stale</em>. After 90 s without a heartbeat it is automatically transitioned to <code>failed</code> by the Stale Stream Reaper job.</p>
+
+  <h2 id="sec4-6">4.6 <code>stream_segments</code></h2>
+  <p>Each row is one video segment (typically ~4 seconds) that was uploaded by a Raspberry Pi during an active stream session. Segments are ordered by <code>sequence_index</code> to enable playback reconstruction.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>UUID</td><td>PK</td><td></td></tr>
+      <tr><td><code>stream_id</code></td><td>UUID</td><td>NOT NULL, FK → live_streams(id) ON DELETE CASCADE</td><td>Parent stream session</td></tr>
+      <tr><td><code>sequence_index</code></td><td>INTEGER</td><td>NOT NULL, UNIQUE(stream_id, sequence_index)</td><td>Zero-based order position</td></tr>
+      <tr><td><code>segment_path</code></td><td>TEXT</td><td>NOT NULL</td><td>Storage path: <code>stream-segments/&lt;stream_id&gt;/&lt;seq&gt;-&lt;uuid&gt;.mp4</code></td></tr>
+      <tr><td><code>file_name</code></td><td>TEXT</td><td>NOT NULL</td><td>Segment filename</td></tr>
+      <tr><td><code>mime_type</code></td><td>TEXT</td><td>NOT NULL</td><td>Typically <code>video/mp4</code></td></tr>
+      <tr><td><code>size_bytes</code></td><td>INTEGER</td><td>NOT NULL</td><td>Segment size in bytes</td></tr>
+      <tr><td><code>duration_ms</code></td><td>INTEGER</td><td>nullable</td><td>Segment play-duration in milliseconds</td></tr>
+      <tr><td><code>uploaded_at</code></td><td>TIMESTAMPTZ</td><td>NOT NULL</td><td>Upload time for lag calculation</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Database Indexes</h3>
+  <table>
+    <thead><tr><th>Index Name</th><th>Table</th><th>Columns</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>idx_incidents_officer_id</td><td>incidents</td><td>officer_id</td><td>Filter incidents by officer</td></tr>
+      <tr><td>idx_incidents_incident_date</td><td>incidents</td><td>incident_date</td><td>Date range queries</td></tr>
+      <tr><td>idx_incidents_is_flagged</td><td>incidents</td><td>is_flagged</td><td>Flagged incidents filter</td></tr>
+      <tr><td>idx_complaints_status</td><td>complaints</td><td>status</td><td>Status filter in admin list</td></tr>
+      <tr><td>idx_complaints_officer_id</td><td>complaints</td><td>officer_id</td><td>Complaints against a specific officer</td></tr>
+      <tr><td>idx_dashcam_recordings_officer_created</td><td>dashcam_recordings</td><td>officer_id, created_at DESC</td><td>Officer-scoped recording list sorted by date</td></tr>
+      <tr><td>idx_live_streams_status_started</td><td>live_streams</td><td>status, started_at DESC</td><td>Active streams sorted by start time</td></tr>
+      <tr><td>idx_stream_segments_stream_sequence</td><td>stream_segments</td><td>stream_id, sequence_index ASC</td><td>Ordered segment retrieval for a stream</td></tr>
+    </tbody>
+  </table>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 5 – BACKEND
+  ════════════════════════════════════ -->
+  <div class="page-break"></div>
+  <h1 id="sec5">5. Backend — Node.js / Express API</h1>
+  <p>Entry point: <code>backend/src/index.js</code> | Default port: <strong>3001</strong></p>
+
+  <h2 id="sec5-1">5.1 Server Bootstrap &amp; Middleware Pipeline</h2>
+  <p>The server is an <code>http.Server</code> wrapping an Express app, with Socket.IO attached to the same HTTP server instance. On startup the following middleware is applied in order:</p>
+
+  <table>
+    <thead><tr><th>Step</th><th>Middleware</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Request-ID injector</td><td>Generates a UUID per request (from <code>x-request-id</code> header or <code>randomUUID()</code>), stores it on <code>req.requestId</code> and echoes it in the response header for traceability.</td></tr>
+      <tr><td>2</td><td>Helmet</td><td>Sets recommended security headers: CSP, HSTS, X-Content-Type-Options, X-Frame-Options, etc.</td></tr>
+      <tr><td>3</td><td>CORS</td><td>Enforces origin allowlist from <code>CORS_ORIGINS</code> env var. Rejects unknown origins.</td></tr>
+      <tr><td>4</td><td>Body Parser</td><td>Parses JSON bodies up to <code>1 MB</code>.</td></tr>
+      <tr><td>5</td><td>Rate Limiter</td><td>Limits each IP to 400 requests per 15-minute window (configurable via <code>RATE_LIMIT_MAX</code>).</td></tr>
+      <tr><td>6</td><td>Routes</td><td>Mounted at <code>/api/auth</code>, <code>/api/incidents</code>, <code>/api/complaints</code>, <code>/api/users</code>, <code>/api/recordings</code>, <code>/api/streaming</code>.</td></tr>
+      <tr><td>7</td><td>Global Error Handler</td><td>Catches all errors; logs them with request ID; returns structured JSON error response.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Additionally on startup:</p>
+  <ul>
+    <li>Socket.IO is initialised with CORS configuration matching the Express allowlist.</li>
+    <li>The <strong>Stale Stream Reaper</strong> background job is started.</li>
+    <li>A <code>GET /api/health</code> endpoint is registered and returns status + timestamp.</li>
+  </ul>
+
+  <h2 id="sec5-2">5.2 Authentication System</h2>
+  <p>Route prefix: <code>/api/auth</code></p>
+
+  <h4>Login Flow</h4>
+  <ol>
+    <li>Client POSTs <code>{ email, password }</code> to <code>/api/auth/login</code>.</li>
+    <li>Backend validates email format and non-empty password.</li>
+    <li>Queries Supabase <code>users</code> table for a matching email, fetching <code>id, name, email, role, password_hash</code>.</li>
+    <li>If no record found: returns HTTP 401 with <code>AUTH_INVALID_CREDENTIALS</code>.</li>
+    <li><strong>Password verification</strong>: if <code>password_hash</code> is present, uses <code>bcrypt.compare()</code>. In legacy mode (<code>ALLOW_LEGACY_AUTH=true</code>), falls back to accepting any non-empty password for migration transitional period. Legacy mode should only be used during migrations.</li>
+    <li>On success: calls <code>signAuthToken(user)</code> which signs a JWT with <code>sub</code> (user ID), <code>role</code>, <code>email</code>, <code>name</code>; default expiry 12 hours.</li>
+    <li>Returns <code>{ token, user: { id, name, email, role } }</code>.</li>
+  </ol>
+
+  <h4>JWT Middleware</h4>
+  <p>Applied to all protected routes via <code>requireAuth</code>:</p>
+  <ol>
+    <li>Extracts Bearer token from <code>Authorization</code> header.</li>
+    <li>Verifies signature and expiry using <code>jsonwebtoken.verify()</code>.</li>
+    <li>Re-fetches the user from the database (live check — ensures deactivated accounts are blocked immediately).</li>
+    <li>Attaches <code>req.authUser = { id, name, email, role }</code> for downstream handlers.</li>
+  </ol>
+
+  <table>
+    <thead><tr><th>Middleware Function</th><th>Requirement</th><th>Used On</th></tr></thead>
+    <tbody>
+      <tr><td><code>requireAuth</code></td><td>Valid JWT + active user in DB</td><td>All protected routes</td></tr>
+      <tr><td><code>requireAdmin</code></td><td>role === 'admin'</td><td>Users, Complaints (admin actions)</td></tr>
+      <tr><td><code>requireOfficerOrAdmin</code></td><td>role === 'officer' OR 'admin'</td><td>Incidents, Recordings, Streaming</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sec5-3">5.3 Incidents Module</h2>
+  <p>Route prefix: <code>/api/incidents</code> (requires <code>requireAuth</code> + <code>requireOfficerOrAdmin</code>)</p>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><span class="method get">GET</span></td><td>/</td><td>List all incidents. Supports query filters: <code>officer_id</code>, <code>start_date</code>, <code>end_date</code>, <code>location</code>. Sorted by <code>incident_date DESC</code>.</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/:id</td><td>Get a single incident by UUID. Returns 404 if not found.</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/</td><td>Create a standard incident. Body: <code>officer_id</code> (UUID), optional <code>location</code>, <code>description</code>, <code>footage_url</code>. Emits <code>incident:created</code> Socket.IO event.</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/distress</td><td>Create a distress alert. Body includes <code>distress_level</code> (required), optional GPS (<code>latitude</code>, <code>longitude</code>). Emits <code>incident:distress</code> Socket.IO event.</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/:id/flag</td><td>Flag an incident for review. Body: <code>flagged_reason</code>. Sets <code>is_flagged=true</code>, records <code>flagged_at</code>. Emits <code>incident:flagged</code>.</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/:id/location</td><td>Update GPS location of an active distress incident. Emits <code>incident:location-update</code>.</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/:id/acknowledge</td><td>Acknowledge a distress incident. Sets <code>acknowledged_by</code>, <code>acknowledged_at</code>, <code>responding_unit</code>. Emits <code>incident:acknowledged</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sec5-4">5.4 Complaints Module</h2>
+  <p>Route prefix: <code>/api/complaints</code>. Public endpoints are unauthenticated (citizen-facing). Admin endpoints require auth + admin role.</p>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><span class="method get">GET</span></td><td>/</td><td>Public</td><td>Paginated list: returns only <code>id, status, created_at, incident_date</code> (no PII).</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/admin</td><td>Admin</td><td>Full complaint list with all fields for admin review.</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/:id</td><td>Public</td><td>Get complaint status and findings by ID (no PII).</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/</td><td>Public</td><td>Submit a new complaint. Body includes citizen info, description, optional officer/location. Emits <code>complaint:submitted</code>.</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/with-evidence</td><td>Public</td><td>Submit complaint with file evidence attachments (up to 5 files, max 25 MB each). Files are uploaded to Supabase Storage via Multer memory storage.</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/:id/evidence/:index</td><td>Admin</td><td>Returns a 15-minute signed URL for a specific evidence file.</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/:id/status</td><td>Admin</td><td>Update complaint status and findings. Status must be one of: <code>submitted, under_review, resolved, closed</code>. Emits <code>complaint:status-updated</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Evidence File Validation (Complaints)</h4>
+  <ul>
+    <li>Allowed MIME types: <code>image/*</code>, <code>video/*</code>, <code>application/pdf</code>, <code>application/msword</code>, <code>application/vnd.openxmlformats-officedocument.wordprocessingml.document</code>, <code>text/plain</code>.</li>
+    <li>Maximum 5 files per complaint.</li>
+    <li>Maximum 25 MB per file.</li>
+    <li>Files stored at path: <code>evidence/&lt;complaint_id&gt;/&lt;timestamp&gt;-&lt;uuid&gt;-&lt;sanitised_name&gt;</code>.</li>
+  </ul>
+
+  <h2 id="sec5-5">5.5 Users Module</h2>
+  <p>Route prefix: <code>/api/users</code> (requires auth + admin role for all routes)</p>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><span class="method get">GET</span></td><td>/</td><td>List all users sorted by <code>created_at DESC</code>. Returns: id, name, email, role, badge_number, department, created_at.</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/:id</td><td>Get single user by UUID. Returns all fields except password_hash.</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/</td><td>Create officer/admin account. Body: name, email, role, optional badge_number, department, password. Generates bcrypt hash if password provided.</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/:id</td><td>Update user fields. Supports partial update (name, email, role, badge_number, department, password). New password triggers bcrypt re-hash.</td></tr>
+      <tr><td><span class="method delete">DELETE</span></td><td>/:id</td><td>Delete a user account. Returns 404 if not found.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sec5-6">5.6 Dashcam Recordings Module</h2>
+  <p>Route prefix: <code>/api/recordings</code> (requires auth + officer or admin)</p>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><span class="method get">GET</span></td><td>/</td><td>List recordings. Officers only see their own; admins see all. Supports filters: <code>status</code>, <code>officer_id</code>, <code>start_date</code>, <code>end_date</code>.</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/upload</td><td>Upload a recording file (video/* or audio/*). Max 250 MB. Requires <code>recorded_at</code> datetime. Optional: <code>notes</code>, <code>incident_id</code>, <code>status</code>.  File path: <code>dashcam/&lt;officer_id&gt;/&lt;timestamp&gt;-&lt;uuid&gt;-&lt;name&gt;</code>.</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/:id/signed-url</td><td>Generate 15-minute signed URL for downloading the recording. Officers can only access their own recordings.</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/:id</td><td>Update recording metadata or status. Admins can update any recording; officers only their own. Allowed status values: <code>uploaded, under_review, approved, rejected, archived</code>.</td></tr>
+      <tr><td><span class="method delete">DELETE</span></td><td>/:id</td><td>Archive/delete a recording. Officers can only archive their own.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sec5-7">5.7 Live Streaming Module</h2>
+  <p>Route prefix: <code>/api/streaming</code> (requires auth + officer or admin)</p>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><span class="method get">GET</span></td><td>/</td><td>List stream sessions. Supports <code>status</code> filter (single or 'all'). Results annotated with health fields: <code>is_stale</code>, <code>heartbeat_age_seconds</code>, <code>seconds_until_auto_fail</code>.</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/init</td><td>Initialise a new streaming session. Body: <code>device_id</code>, optional <code>incident_id</code>, <code>notes</code>. Creates <code>live_streams</code> row with status <code>initializing</code>. Returns stream ID.</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/:id</td><td>Get stream by ID with health annotations.</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/:id/status</td><td>Update stream status. Valid transitions enforced. Sets <code>ended_at</code> when finalising/completing/failing.</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/:id/heartbeat</td><td>Device heartbeat. Updates <code>last_heartbeat_at</code>. Transitions status from <code>initializing</code> → <code>active</code> on first heartbeat.</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/:id/segment</td><td>Upload one video segment. Validates MIME type and sequence index. Stores file in Supabase Storage. Inserts <code>stream_segments</code> row.</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/:id/segments</td><td>List all segments for a stream in sequence order.</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/:id/segment/:seq/signed-url</td><td>15-minute signed URL for downloading a specific segment.</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/:id/manifest</td><td>Returns an M3U8-style text manifest listing all segment signed URLs in order for video player integration.</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Stream Health Annotations</h4>
+  <p>Every stream object returned by the API is enriched with these computed fields:</p>
+  <ul>
+    <li><code>heartbeat_age_seconds</code> – seconds elapsed since the last heartbeat.</li>
+    <li><code>is_stale</code> – true if active stream and heartbeat age &gt; 25 s (configurable).</li>
+    <li><code>seconds_until_auto_fail</code> – time remaining before Stale Reaper marks stream as <code>failed</code>.</li>
+  </ul>
+
+  <h2 id="sec5-8">5.8 Real-Time Events (Socket.IO)</h2>
+  <p>The Socket.IO server is initialised in <code>backend/src/realtime.js</code>. On connection, the server emits a <code>telemetry:welcome</code> event. Events are broadcast to <strong>all connected clients</strong> using <code>io.emit()</code>.</p>
+
+  <table>
+    <thead><tr><th>Event Name</th><th>Triggered By</th><th>Payload</th></tr></thead>
+    <tbody>
+      <tr><td><code>complaint:submitted</code></td><td>POST /api/complaints</td><td>complaintId, location, emittedAt</td></tr>
+      <tr><td><code>complaint:status-updated</code></td><td>PATCH /api/complaints/:id/status</td><td>complaintId, status, findings, emittedAt</td></tr>
+      <tr><td><code>incident:created</code></td><td>POST /api/incidents</td><td>incidentId, officerId, location, emittedAt</td></tr>
+      <tr><td><code>incident:flagged</code></td><td>PATCH /api/incidents/:id/flag</td><td>incidentId, flaggedReason, emittedAt</td></tr>
+      <tr><td><code>incident:distress</code></td><td>POST /api/incidents/distress</td><td>incidentId, distressLevel, location, latitude, longitude, emittedAt</td></tr>
+      <tr><td><code>incident:location-update</code></td><td>PATCH /api/incidents/:id/location</td><td>incidentId, latitude, longitude, location, emittedAt</td></tr>
+      <tr><td><code>incident:acknowledged</code></td><td>PATCH /api/incidents/:id/acknowledge</td><td>incidentId, respondingUnit, acknowledgedAt, emittedAt</td></tr>
+      <tr><td><code>telemetry:welcome</code></td><td>On socket connect</td><td>message, connectedAt</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sec5-9">5.9 Stale Stream Reaper (Background Job)</h2>
+  <p>File: <code>backend/src/jobs/staleStreamReaper.js</code></p>
+  <p>
+    A background <code>setInterval</code> job that runs every <strong>30 seconds</strong> (configurable via <code>STREAM_REAPER_INTERVAL_MS</code>).
+    It queries the database for streams in <code>initializing</code>, <code>active</code>, or <code>finalizing</code> states
+    whose <code>last_heartbeat_at</code> is older than <strong>90 seconds</strong> (configurable via <code>STREAM_FAIL_TIMEOUT_SECONDS</code>)
+    and bulk-updates their status to <code>failed</code>, setting <code>ended_at = NOW()</code>.
+  </p>
+  <p>This protects the system from zombie stream sessions caused by device crashes or network loss.</p>
+
+  <pre><code>-- Pseudo-SQL executed by Reaper:
+UPDATE live_streams
+SET status = 'failed', ended_at = NOW(), updated_at = NOW()
+WHERE status IN ('initializing', 'active', 'finalizing')
+  AND last_heartbeat_at &lt; NOW() - INTERVAL '90 seconds'
+RETURNING id, device_id, officer_id, last_heartbeat_at;</code></pre>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 6 – ADMIN DASHBOARD
+  ════════════════════════════════════ -->
+  <div class="page-break"></div>
+  <h1 id="sec6">6. Admin Dashboard</h1>
+  <p>
+    <strong>Location:</strong> <code>admin-dashboard/</code> &nbsp;|&nbsp;
+    <strong>Port:</strong> 3000 (development) &nbsp;|&nbsp;
+    <strong>Built with:</strong> React 18 + Vite + React Router 6
+  </p>
+  <p>
+    The Admin Dashboard is a single-page application for police officers and command administrators. It is protected by a login screen that issues a JWT stored in <code>localStorage</code>. All API requests include the token via an Axios request interceptor. A 401 response automatically clears the token and dispatches an <code>auth:expired</code> event.
+  </p>
+  <p>The dashboard maintains a <strong>persistent Socket.IO connection</strong> to receive real-time events, which are displayed in a scrolling live-events feed on the main Dashboard view.</p>
+
+  <h2 id="sec6-1">6.1 Dashboard Overview</h2>
+  <p>Route: <code>/dashboard</code> | Component: <code>Dashboard.jsx</code></p>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">📊</div>
+      <h4>Live KPI Metrics</h4>
+      <p>Four real-time counters: Total Complaints, Active Incidents, Distress Alerts, Resolved. Polls API every 10 seconds.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔴</div>
+      <h4>Live Event Feed</h4>
+      <p>Socket.IO-powered scrolling feed. Displays the latest 8 events colour-coded by type (NEW, LIVE, FLAG, DISTRESS, GPS, ACK, UPDATE).</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🥧</div>
+      <h4>Complaint Status Pie Chart</h4>
+      <p>Recharts PieChart showing distribution across Submitted, Under Review, Resolved, and Closed.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">📈</div>
+      <h4>Monthly Trend Line Chart</h4>
+      <p>Recharts LineChart showing complaints, incidents, and resolved cases per month over 6 months.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">📉</div>
+      <h4>Incident Type Bar Chart</h4>
+      <p>Recharts BarChart categorising incidents: Use of Force, Misconduct, Excessive Enforcement, Discrimination, Officer Safety.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🏅</div>
+      <h4>Officer Performance Chart</h4>
+      <p>Recharts BarChart comparing complaint counts, incident counts, and a performance rating score per officer.</p>
+    </div>
+  </div>
+
+  <h2 id="sec6-2">6.2 Incidents List</h2>
+  <p>Route: <code>/incidents</code> | Component: <code>IncidentsList.jsx</code></p>
+  <ul>
+    <li>Fetches all incidents from <code>GET /api/incidents</code> with optional filters.</li>
+    <li>Displays a sortable, pageable table with columns: Date, Officer, Location, Description, Footage URL, Status, Actions.</li>
+    <li>Supports filtering by officer ID, date range, and location.</li>
+    <li>Admins can flag any incident for review; a modal collects the flagged reason.</li>
+    <li>Flagged incidents are highlighted with a visual indicator.</li>
+    <li>Distress incidents shown with a red <span class="badge badge-red">DISTRESS</span> badge.</li>
+  </ul>
+
+  <h2 id="sec6-3">6.3 Complaints Management</h2>
+  <p>Route: <code>/complaints</code> | Component: <code>ComplaintsManagement.jsx</code></p>
+  <ul>
+    <li>Fetches full complaint list via <code>GET /api/complaints/admin</code> (admin-only endpoint).</li>
+    <li>Table columns: Submitted Date, Citizen Name, Email, Location, Status, Incident Date, Evidence Count.</li>
+    <li>Status filter tabs: All | Submitted | Under Review | Resolved | Closed.</li>
+    <li>Clicking a complaint opens a detail panel showing full description, evidence file list, and findings.</li>
+    <li>Admins can update status and enter investigation findings that are persisted and visible on the public portal.</li>
+    <li>Evidence files accessible via signed-URL download (15-minute expiry), supporting images, videos, PDFs and documents.</li>
+    <li>Any status update emits a real-time <code>complaint:status-updated</code> event to all connected sessions.</li>
+  </ul>
+
+  <h2 id="sec6-4">6.4 Users Management</h2>
+  <p>Route: <code>/users</code> | Component: <code>UsersManagement.jsx</code></p>
+  <ul>
+    <li>Lists all users via <code>GET /api/users</code> (admin-only).</li>
+    <li>Columns: Name, Email, Role, Badge Number, Department, Created Date.</li>
+    <li>Create new officers or admins via a modal form (name, email, role, badge number, department, password).</li>
+    <li>Edit existing user details including resetting passwords.</li>
+    <li>Delete users with confirmation prompt.</li>
+    <li><span class="badge badge-blue">ADMIN</span> and <span class="badge badge-green">OFFICER</span> role badges visually distinguished.</li>
+  </ul>
+
+  <h2 id="sec6-5">6.5 Dashcam Recordings</h2>
+  <p>Route: <code>/recordings</code> | Component: <code>DashcamRecordings.jsx</code></p>
+  <ul>
+    <li>Fetches recordings list from <code>GET /api/recordings</code>.</li>
+    <li>Upload new recording via file picker; sends to <code>POST /api/recordings/upload</code> with multipart/form-data.</li>
+    <li>Columns: File Name, Officer, Size, Recorded At, Uploaded At, Status, Notes.</li>
+    <li>Status management: <code>uploaded → under_review → approved/rejected → archived</code>.</li>
+    <li>Signed-URL download button for each recording.</li>
+    <li>Supports filtering by status, officer, date range.</li>
+    <li>Admins can update status and notes; officers can only view and upload their own recordings.</li>
+  </ul>
+
+  <h2 id="sec6-6">6.6 Live Monitoring</h2>
+  <p>Route: <code>/live</code> | Component: <code>LiveMonitoring.jsx</code></p>
+  <ul>
+    <li>Polls <code>GET /api/streaming</code> every 7 seconds to refresh the stream list silently.</li>
+    <li>Left panel: list of all stream sessions with colour-coded status badges and health indicators.</li>
+    <li>Right panel: selected stream detail — officer info, device ID, timestamps, health status, segment count.</li>
+    <li>Admins can <strong>start a new stream</strong> (for testing) from the UI — initialises a session with a device ID and optional incident link.</li>
+    <li>Admins can <strong>finalise</strong> an active stream, transitioning it to <code>finalizing</code> state.</li>
+    <li>Stale streams (no heartbeat &gt; 25 s) shown with a warning indicator and countdown to auto-fail.</li>
+    <li>M3U8 manifest text displayed for completed streams, enabling integration with video players.</li>
+  </ul>
+
+  <h2 id="sec6-7">6.7 Statistics</h2>
+  <p>Route: <code>/statistics</code> | Component: <code>Statistics.jsx</code></p>
+  <ul>
+    <li><strong>Complaints by Officer</strong> – Grouped bar chart (complaints + incidents per officer).</li>
+    <li><strong>Complaint Types</strong> – Pie chart: Use of Force, Misconduct, Discrimination, Excessive Ticketing, Other.</li>
+    <li><strong>Resolution Performance Radar</strong> – Radar chart scoring: Response Time, Case Quality, Citizen Satisfaction, Documentation, Investigation Depth, Follow-up.</li>
+    <li><strong>Complaints by Division</strong> – North, South, East, Central, West divisions visualised.</li>
+  </ul>
+  <p>All charts use Recharts with <code>ResponsiveContainer</code> for adaptive sizing.</p>
+
+  <h2 id="sec6-8">6.8 Reports</h2>
+  <p>Route: <code>/reports</code> | Component: <code>Reports.jsx</code></p>
+  <ul>
+    <li>Summary statistics displayed including total complaints, incidents, resolutions and average response time.</li>
+    <li>Date-range filter for custom report period.</li>
+    <li>Export report as PDF via <code>pdfkit</code> server-side generation or browser print.</li>
+    <li>Displays per-officer complaint summary as a sortable table.</li>
+  </ul>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 7 – PUBLIC PORTAL
+  ════════════════════════════════════ -->
+  <div class="page-break"></div>
+  <h1 id="sec7">7. Public Portal</h1>
+  <p>
+    <strong>Location:</strong> <code>public-portal/</code> &nbsp;|&nbsp;
+    <strong>Port:</strong> 3002 (development) &nbsp;|&nbsp;
+    <strong>Built with:</strong> React 18 + Vite + React Router 6
+  </p>
+  <p>
+    The Public Portal is an unauthenticated citizen-facing application. Citizens can submit complaints and track
+    their status using a complaint ID. No login is required. The portal communicates only with public-facing
+    backend endpoints.
+  </p>
+
+  <h2 id="sec7-1">7.1 Complaint Submission Form</h2>
+  <p>Component: <code>ComplaintForm.jsx</code></p>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">👤</div>
+      <h4>Complainant Details</h4>
+      <p>Name, email, optional phone number. Anonymous submissions supported (toggleable).</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">📝</div>
+      <h4>Incident Details</h4>
+      <p>Category selection, date, location, description, name of officer/department alleged, accused identifier/role.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">📎</div>
+      <h4>Evidence Upload</h4>
+      <p>Drag-and-drop or click-to-browse. Up to 5 files. Supports images, videos, PDFs, Word documents, text files. Duplicate detection.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔑</div>
+      <h4>Complaint ID Receipt</h4>
+      <p>On successful submission, a unique complaint UUID is shown and can be copied to clipboard for status tracking.</p>
+    </div>
+  </div>
+
+  <h4>Submission Flow</h4>
+  <ol>
+    <li>Client validates all required fields locally.</li>
+    <li>If evidence files are attached, a two-phase submission is used: first calls <code>POST /api/complaints/with-evidence</code> with multipart form data (max 25 MB per file, max 5 files).</li>
+    <li>If no files, submits JSON to <code>POST /api/complaints</code>.</li>
+    <li>On success, displays the complaint UUID. A <code>complaint:submitted</code> Socket.IO event is broadcast to all admin sessions.</li>
+    <li>Error handling distinguishes file-size errors, MIME-type errors, network errors, and validation errors with specific user messages.</li>
+  </ol>
+
+  <h2 id="sec7-2">7.2 Complaint Tracking</h2>
+  <p>Component: <code>ComplaintTracking.jsx</code></p>
+  <ul>
+    <li>Citizen enters their complaint UUID in the search field.</li>
+    <li>Calls <code>GET /api/complaints/:id</code> (public, returns status + findings, no PII).</li>
+    <li>Displays current status with a progress indicator: <span class="badge badge-yellow">Submitted</span> → <span class="badge badge-blue">Under Review</span> → <span class="badge badge-green">Resolved</span> / <span class="badge badge-gray">Closed</span>.</li>
+    <li>Shows investigation findings once available.</li>
+    <li>URL parameter pre-population: if the page is loaded with <code>?id=&lt;uuid&gt;</code>, the search is triggered automatically.</li>
+    <li><strong>Auto-refresh</strong>: once a complaint is loaded, the page polls for updates every 30 seconds to detect status changes without manual refresh.</li>
+    <li>Manual refresh button and last-checked timestamp displayed.</li>
+  </ul>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 8 – RASPBERRY PI
+  ════════════════════════════════════ -->
+  <h1 id="sec8">8. IoT / Raspberry Pi Bodycam Uploader</h1>
+  <p>File: <code>backend/scripts/pi_stream_uploader.py</code></p>
+  <p>
+    This Python 3 script is deployed onto a Raspberry Pi fitted with a USB or CSI camera module.
+    It acts as the edge software that drives the near-live bodycam streaming feature.
+  </p>
+
+  <h3>Operational Flow</h3>
+  <ol>
+    <li><strong>Parse CLI arguments</strong> – base API URL, JWT token, device ID, optional incident ID and notes, plus capture parameters (input device, segment duration, resolution, FPS, bitrate).</li>
+    <li><strong>Initialise stream</strong> – POSTs to <code>/api/streaming/init</code>. Receives a stream ID.</li>
+    <li><strong>Start ffmpeg</strong> – spawns an ffmpeg process to capture from <code>/dev/video0</code> into a temp directory as sequentially-numbered <code>.mp4</code> segments.
+      <pre><code>ffmpeg -i /dev/video0
+  -vf scale=1280:720 -r 20 -b:v 1800k
+  -f segment -segment_time 4 -reset_timestamps 1
+  segment_%04d.mp4</code></pre>
+    </li>
+    <li><strong>Upload loop</strong> – polls the temp directory for new completed segments. For each complete segment (not the currently-being-written one), POSTs it to <code>/api/streaming/:id/segment</code> with sequence index. Uses exponential back-off retry (up to 5 retries, initial 1 s delay).</li>
+    <li><strong>Heartbeat</strong> – every 10 seconds sends a POST to <code>/api/streaming/:id/heartbeat</code> to keep the stream alive.</li>
+    <li><strong>Shutdown</strong> – on SIGINT/SIGTERM, stops capturing, uploads any remaining segments, then POSTs to <code>/api/streaming/:id/status</code> to finalise the stream.</li>
+  </ol>
+
+  <h3>Configuration Parameters</h3>
+  <table>
+    <thead><tr><th>CLI Argument</th><th>Default</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>--base-url</td><td>(required)</td><td>API base URL, e.g. <code>http://192.168.1.20:3001/api</code></td></tr>
+      <tr><td>--token</td><td>(required)</td><td>Officer JWT bearer token</td></tr>
+      <tr><td>--device-id</td><td>(required)</td><td>Unique bodycam identifier, e.g. <code>pi-unit-01</code></td></tr>
+      <tr><td>--incident-id</td><td>""</td><td>Optional linked incident UUID</td></tr>
+      <tr><td>--input</td><td>/dev/video0</td><td>ffmpeg video input device</td></tr>
+      <tr><td>--segment-seconds</td><td>4</td><td>Duration of each video segment</td></tr>
+      <tr><td>--fps</td><td>20</td><td>Capture frame rate</td></tr>
+      <tr><td>--width / --height</td><td>1280 / 720</td><td>Capture resolution (720p)</td></tr>
+      <tr><td>--video-bitrate</td><td>1800k</td><td>Target video bitrate</td></tr>
+      <tr><td>--heartbeat-interval</td><td>10 s</td><td>Heartbeat frequency</td></tr>
+      <tr><td>--max-retries</td><td>5</td><td>Max upload retry attempts per segment</td></tr>
+    </tbody>
+  </table>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 9 – API REFERENCE
+  ════════════════════════════════════ -->
+  <div class="page-break"></div>
+  <h1 id="sec9">9. Complete API Reference</h1>
+  <p>Base URL: <code>http://&lt;host&gt;:3001/api</code></p>
+
+  <h3>Authentication</h3>
+  <table>
+    <thead><tr><th>Method</th><th>Endpoint</th><th>Auth</th><th>Body</th><th>Response</th></tr></thead>
+    <tbody>
+      <tr><td><span class="method post">POST</span></td><td>/auth/login</td><td>None</td><td>email, password</td><td>{ token, user }</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/auth/logout</td><td>None</td><td>–</td><td>{ message }</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/health</td><td>None</td><td>–</td><td>{ status, timestamp }</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Incidents</h3>
+  <table>
+    <thead><tr><th>Method</th><th>Endpoint</th><th>Auth</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><span class="method get">GET</span></td><td>/incidents</td><td>Officer/Admin</td><td>Filters: officer_id, start_date, end_date, location</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/incidents/:id</td><td>Officer/Admin</td><td></td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/incidents</td><td>Officer/Admin</td><td>Emits incident:created</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/incidents/distress</td><td>Officer/Admin</td><td>Emits incident:distress</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/incidents/:id/flag</td><td>Officer/Admin</td><td>Emits incident:flagged</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/incidents/:id/location</td><td>Officer/Admin</td><td>Emits incident:location-update</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/incidents/:id/acknowledge</td><td>Officer/Admin</td><td>Emits incident:acknowledged</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Complaints</h3>
+  <table>
+    <thead><tr><th>Method</th><th>Endpoint</th><th>Auth</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><span class="method get">GET</span></td><td>/complaints</td><td>Public</td><td>Returns id, status, dates only (paginated)</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/complaints/admin</td><td>Admin</td><td>Full complaint data</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/complaints/:id</td><td>Public</td><td>Status + findings only</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/complaints</td><td>Public</td><td>JSON submission, emits complaint:submitted</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/complaints/with-evidence</td><td>Public</td><td>Multipart; max 5 files × 25 MB</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/complaints/:id/evidence/:index</td><td>Admin</td><td>Returns 15-min signed URL</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/complaints/:id/status</td><td>Admin</td><td>Updates status + findings; emits event</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Users</h3>
+  <table>
+    <thead><tr><th>Method</th><th>Endpoint</th><th>Auth</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><span class="method get">GET</span></td><td>/users</td><td>Admin</td><td></td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/users/:id</td><td>Admin</td><td></td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/users</td><td>Admin</td><td>Creates bcrypt hash if password provided</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/users/:id</td><td>Admin</td><td>Partial update; re-hashes on password change</td></tr>
+      <tr><td><span class="method delete">DELETE</span></td><td>/users/:id</td><td>Admin</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Dashcam Recordings</h3>
+  <table>
+    <thead><tr><th>Method</th><th>Endpoint</th><th>Auth</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><span class="method get">GET</span></td><td>/recordings</td><td>Officer/Admin</td><td>Officers see own; admins see all</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/recordings/upload</td><td>Officer/Admin</td><td>Multipart; max 250 MB; video/audio only</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/recordings/:id/signed-url</td><td>Officer/Admin</td><td>15-minute signed download URL</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/recordings/:id</td><td>Officer/Admin</td><td>Status/notes update; ownership enforced</td></tr>
+      <tr><td><span class="method delete">DELETE</span></td><td>/recordings/:id</td><td>Officer/Admin</td><td>Archives storage object</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Live Streaming</h3>
+  <table>
+    <thead><tr><th>Method</th><th>Endpoint</th><th>Auth</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><span class="method get">GET</span></td><td>/streaming</td><td>Officer/Admin</td><td>All sessions with health annotations</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/streaming/init</td><td>Officer/Admin</td><td>Creates stream session</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/streaming/:id</td><td>Officer/Admin</td><td>Single stream with health fields</td></tr>
+      <tr><td><span class="method patch">PATCH</span></td><td>/streaming/:id/status</td><td>Officer/Admin</td><td>Manual status transition</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/streaming/:id/heartbeat</td><td>Officer/Admin</td><td>Resets heartbeat timer; activates if initializing</td></tr>
+      <tr><td><span class="method post">POST</span></td><td>/streaming/:id/segment</td><td>Officer/Admin</td><td>Multipart; max 25 MB; video only</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/streaming/:id/segments</td><td>Officer/Admin</td><td>All segments in sequence order</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/streaming/:id/segment/:seq/signed-url</td><td>Officer/Admin</td><td>15-min signed URL for one segment</td></tr>
+      <tr><td><span class="method get">GET</span></td><td>/streaming/:id/manifest</td><td>Officer/Admin</td><td>M3U8-style playlist text</td></tr>
+    </tbody>
+  </table>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 10 – SECURITY
+  ════════════════════════════════════ -->
+  <h1 id="sec10">10. Security Architecture</h1>
+
+  <table>
+    <thead><tr><th>Control</th><th>Implementation</th><th>Protects Against</th></tr></thead>
+    <tbody>
+      <tr><td>Password Hashing</td><td>bcryptjs (bcrypt algorithm, salt rounds = default 10)</td><td>Credential exposure from database breach</td></tr>
+      <tr><td>JWT Authentication</td><td>jsonwebtoken; signed with HS256; 12h expiry (configurable)</td><td>Session hijacking, unauthorised API access</td></tr>
+      <tr><td>Live DB User Check</td><td>Every request with a token re-queries the users table</td><td>Continued access after account deletion</td></tr>
+      <tr><td>Role-Based Access Control</td><td>requireAuth / requireAdmin / requireOfficerOrAdmin middleware</td><td>Privilege escalation</td></tr>
+      <tr><td>CORS Allowlist</td><td>Only origins in <code>CORS_ORIGINS</code> env var are allowed; others receive CORS error</td><td>Cross-site request forgery from unknown origins</td></tr>
+      <tr><td>Security Headers (Helmet)</td><td>CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy</td><td>XSS, clickjacking, MIME sniffing</td></tr>
+      <tr><td>Rate Limiting</td><td>400 requests / 15 min per IP (configurable)</td><td>Brute-force, DoS</td></tr>
+      <tr><td>Input Validation</td><td>Custom <code>validateWith()</code> middleware; ensureRequiredString, ensureEmail, ensureUuidString, ensureEnum, ensureIsoDateIfPresent</td><td>Injection attacks, invalid data</td></tr>
+      <tr><td>File Type Validation</td><td>MIME type checked against allowlist regex; file extension not trusted</td><td>Malicious file upload, code execution</td></tr>
+      <tr><td>File Size Limits</td><td>Evidence: 25 MB × 5 files; Recordings: 250 MB × 1; Segments: 25 MB</td><td>Disk exhaustion DoS</td></tr>
+      <tr><td>Filename Sanitisation</td><td><code>file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_')</code></td><td>Path traversal attacks</td></tr>
+      <tr><td>Supabase Service-Role Key</td><td>Backend only; never exposed to frontend; loaded via env var</td><td>Unauthorised direct DB access from browser</td></tr>
+      <tr><td>Signed Storage URLs</td><td>15-minute expiry; generated server-side with service-role key</td><td>Permanent unauthenticated access to evidence files</td></tr>
+      <tr><td>Row Level Security (RLS)</td><td>Enabled on all 6 tables in Supabase</td><td>Officers accessing other officers' data directly via Supabase endpoint</td></tr>
+      <tr><td>Ownership Check in Code</td><td><code>canAccessStream()</code>, <code>canAccessRecording()</code> – officers limited to own records</td><td>IDOR (Insecure Direct Object Reference)</td></tr>
+      <tr><td>Request ID Tracing</td><td>UUID per request in headers and logs</td><td>Enables audit trail forensics</td></tr>
+      <tr><td>Body Size Limit</td><td>express.json({ limit: '1mb' })</td><td>JSON body DoS</td></tr>
+      <tr><td>No PII in Public Complaint List</td><td><code>GET /complaints</code> returns only id, status, dates</td><td>Citizen privacy / GDPR compliance</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warning">
+    <strong>Note on Legacy Auth Mode:</strong> Setting <code>ALLOW_LEGACY_AUTH=true</code> allows logins without a bcrypt password hash (any non-empty password accepted). This transitional mode must only be used during account migration and disabled (<code>ALLOW_LEGACY_AUTH=false</code>) in production.
+  </div>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 11 – STORAGE
+  ════════════════════════════════════ -->
+  <h1 id="sec11">11. Storage &amp; File Management</h1>
+  <p>All files are stored in a single Supabase Storage bucket: <code>complaint-evidence</code> (Private).</p>
+
+  <table>
+    <thead><tr><th>Path Pattern</th><th>Content</th><th>Max Size</th><th>Upload Trigger</th></tr></thead>
+    <tbody>
+      <tr><td><code>evidence/&lt;complaint_id&gt;/&lt;ts&gt;-&lt;uuid&gt;-&lt;name&gt;</code></td><td>Citizen complaint evidence files (image/video/pdf/doc/txt)</td><td>25 MB per file</td><td>POST /complaints/with-evidence</td></tr>
+      <tr><td><code>dashcam/&lt;officer_id&gt;/&lt;ts&gt;-&lt;uuid&gt;-&lt;name&gt;</code></td><td>Officer full-session dashcam recordings (video/audio)</td><td>250 MB</td><td>POST /recordings/upload</td></tr>
+      <tr><td><code>stream-segments/&lt;stream_id&gt;/&lt;seq&gt;-&lt;uuid&gt;.mp4</code></td><td>Raspberry Pi near-live stream segments</td><td>25 MB per segment</td><td>POST /streaming/:id/segment</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Signed URL Generation</h3>
+  <p>All file access is gated behind server-generated signed URLs with 900-second (15-minute) expiry. The client never accesses storage directly. The flow is:</p>
+  <ol>
+    <li>Authenticated client requests a signed URL from the backend.</li>
+    <li>Backend calls Supabase <code>createSignedUrl(path, 900)</code> using the service-role key.</li>
+    <li>Backend returns the signed URL in the API response.</li>
+    <li>Client uses the URL to download directly from Supabase CDN (no load on the Express server).</li>
+  </ol>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 12 – ENVIRONMENT VARS
+  ════════════════════════════════════ -->
+  <div class="page-break"></div>
+  <h1 id="sec12">12. Configuration &amp; Environment Variables</h1>
+
+  <h2>12.1 Backend <code>.env</code></h2>
+  <table>
+    <thead><tr><th>Variable</th><th>Example Value</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>PORT</code></td><td>3001</td><td>TCP port the Express server listens on</td></tr>
+      <tr><td><code>SUPABASE_URL</code></td><td>https://xxx.supabase.co</td><td>Supabase project URL</td></tr>
+      <tr><td><code>SUPABASE_SECRET_KEY</code></td><td>eyJ…</td><td>Supabase service-role key (server-only, bypasses RLS)</td></tr>
+      <tr><td><code>SUPABASE_STORAGE_BUCKET</code></td><td>complaint-evidence</td><td>Name of the primary storage bucket</td></tr>
+      <tr><td><code>SIGNED_URL_EXPIRES_IN</code></td><td>900</td><td>Signed URL lifetime in seconds</td></tr>
+      <tr><td><code>JWT_SECRET</code></td><td>a-long-random-string</td><td>HMAC secret for JWT signing/verification</td></tr>
+      <tr><td><code>JWT_EXPIRES_IN</code></td><td>12h</td><td>JWT token lifetime (e.g., 1h, 12h, 7d)</td></tr>
+      <tr><td><code>CORS_ORIGINS</code></td><td>http://localhost:3000,http://localhost:3002</td><td>Comma-separated allowed CORS origins</td></tr>
+      <tr><td><code>RATE_LIMIT_MAX</code></td><td>400</td><td>Max requests per IP per 15-minute window</td></tr>
+      <tr><td><code>ALLOW_LEGACY_AUTH</code></td><td>false</td><td>Transitional flag for accounts without a password_hash</td></tr>
+      <tr><td><code>NODE_ENV</code></td><td>production</td><td>Node environment (development / production)</td></tr>
+      <tr><td><code>STREAM_HEARTBEAT_TIMEOUT_SECONDS</code></td><td>25</td><td>Seconds before a stream is marked stale</td></tr>
+      <tr><td><code>STREAM_FAIL_TIMEOUT_SECONDS</code></td><td>90</td><td>Seconds before Reaper auto-fails a stale stream</td></tr>
+      <tr><td><code>STREAM_REAPER_INTERVAL_MS</code></td><td>30000</td><td>Reaper job polling interval in milliseconds</td></tr>
+    </tbody>
+  </table>
+
+  <h2>12.2 Admin Dashboard <code>.env</code></h2>
+  <table>
+    <thead><tr><th>Variable</th><th>Example Value</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>VITE_API_URL</code></td><td>http://localhost:3001/api</td><td>Backend API base URL (used by Axios client and Socket.IO connect)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>12.3 Public Portal <code>.env</code></h2>
+  <table>
+    <thead><tr><th>Variable</th><th>Example Value</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>VITE_API_URL</code></td><td>http://localhost:3001/api</td><td>Backend API base URL</td></tr>
+    </tbody>
+  </table>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 13 – PORTS & DEPLOYMENT
+  ════════════════════════════════════ -->
+  <h1 id="sec13">13. Ports &amp; Deployment</h1>
+
+  <table>
+    <thead><tr><th>Service</th><th>Default Port</th><th>Start Command</th></tr></thead>
+    <tbody>
+      <tr><td>Backend API (Express + Socket.IO)</td><td>3001</td><td><code>cd backend &amp;&amp; npm run dev</code> (dev) / <code>npm start</code> (prod)</td></tr>
+      <tr><td>Admin Dashboard (Vite dev server)</td><td>3000</td><td><code>cd admin-dashboard &amp;&amp; npm run dev</code></td></tr>
+      <tr><td>Public Portal (Vite dev server)</td><td>3002</td><td><code>cd public-portal &amp;&amp; npm run dev</code></td></tr>
+      <tr><td>Supabase (cloud-hosted)</td><td>443 (HTTPS)</td><td>Managed by Supabase (no local process)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Database Migration Order</h3>
+  <p>Run migrations in order in the Supabase SQL Editor:</p>
+  <ol>
+    <li><code>backend/database-schema.sql</code> — Base schema (all 6 tables)</li>
+    <li><code>backend/migrations/001-add-distress-fields.sql</code> — Adds distress/GPS fields to incidents</li>
+    <li><code>backend/migrations/002-add-evidence-metadata.sql</code> — Adds array metadata columns to complaints</li>
+    <li><code>backend/migrations/003-add-dashcam-recordings.sql</code> — Creates dashcam_recordings table</li>
+    <li><code>backend/migrations/004-add-user-password-hash.sql</code> — Adds password_hash column to users</li>
+    <li><code>backend/migrations/005-add-live-streaming.sql</code> — Creates live_streams and stream_segments tables</li>
+  </ol>
+
+  <h3>Root Workspace Scripts</h3>
+  <p>The root <code>package.json</code> uses npm workspaces to allow running all three services from the project root:</p>
+  <pre><code>npm install          # Install all dependencies across all workspaces
+npm run dev          # (each workspace has its own dev script)</code></pre>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       SECTION 14 – DEPENDENCIES
+  ════════════════════════════════════ -->
+  <h1 id="sec14">14. Dependencies Summary</h1>
+
+  <h3>Backend Production Dependencies</h3>
+  <div class="tags">
+    <span class="tag">@supabase/supabase-js ^2.38</span>
+    <span class="tag green">bcryptjs ^2.4</span>
+    <span class="tag gray">cors ^2.8</span>
+    <span class="tag gray">dotenv ^16.6</span>
+    <span class="tag red">express-rate-limit ^7.5</span>
+    <span class="tag green">express ^4.18</span>
+    <span class="tag red">helmet ^8.1</span>
+    <span class="tag gray">jsonwebtoken ^9.0</span>
+    <span class="tag teal">multer ^2.0</span>
+    <span class="tag purple">pdfkit ^0.18</span>
+    <span class="tag orange">socket.io ^4.8</span>
+    <span class="tag gray">uuid ^9.0</span>
+  </div>
+
+  <h3>Admin Dashboard Dependencies</h3>
+  <div class="tags">
+    <span class="tag">react ^18.2</span>
+    <span class="tag green">react-dom ^18.2</span>
+    <span class="tag teal">react-router-dom ^6.16</span>
+    <span class="tag orange">recharts ^3.8</span>
+    <span class="tag gray">axios ^1.5</span>
+    <span class="tag orange">socket.io-client ^4.8</span>
+    <span class="tag gray">date-fns ^2.30</span>
+  </div>
+
+  <h3>Public Portal Dependencies</h3>
+  <div class="tags">
+    <span class="tag">react ^18.2</span>
+    <span class="tag green">react-dom ^18.2</span>
+    <span class="tag teal">react-router-dom ^6.16</span>
+    <span class="tag gray">axios ^1.5</span>
+    <span class="tag gray">date-fns ^2.30</span>
+  </div>
+
+  <h3>Dev Dependencies (all frontends)</h3>
+  <div class="tags">
+    <span class="tag green">vite ^4.4</span>
+    <span class="tag green">@vitejs/plugin-react ^4.0</span>
+  </div>
+
+  <h3>Python (Raspberry Pi)</h3>
+  <div class="tags">
+    <span class="tag green">python3</span>
+    <span class="tag orange">ffmpeg (system binary)</span>
+    <span class="tag teal">requests (pip)</span>
+  </div>
+
+  <hr class="section-divider" />
+
+  <!-- ════════════════════════════════════
+       FOOTER
+  ════════════════════════════════════ -->
+  <div style="text-align:center; padding: 40px 0 20px; color:#94a3b8; font-size:0.82rem;">
+    <strong>PoliceDash – Police Accountability &amp; Public Transparency System</strong><br />
+    Full System Technical Report &nbsp;|&nbsp; Generated April 12, 2026 &nbsp;|&nbsp; Version 1.0.0<br />
+    <span style="font-size:0.75rem;">This document contains proprietary and confidential information.</span>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+  // Supplement print with browser print dialog
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+      e.preventDefault();
+      window.print();
+    }
+  });
+</script>
+</body>
+</html>
