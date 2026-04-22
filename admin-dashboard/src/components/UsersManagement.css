@@ -1,391 +1,493 @@
-/* Users Management CSS */
 .users-management {
-  padding: 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
-.users-management h2 {
-  color: #003d5c;
-  margin-bottom: 30px;
-  font-size: 28px;
-}
-
-.users-container {
+.officers-hero {
   display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: 30px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 28px;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at top left, rgba(0, 61, 92, 0.16), transparent 34%),
+    radial-gradient(circle at bottom right, rgba(243, 146, 0, 0.14), transparent 36%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.97), rgba(242, 247, 251, 0.94));
+  border: 1px solid rgba(0, 61, 92, 0.08);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
 }
 
-.users-filters {
-  background: white;
-  border-radius: 8px;
-  padding: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  height: fit-content;
+[data-theme='dark'] .officers-hero {
+  background:
+    radial-gradient(circle at top left, rgba(42, 138, 181, 0.18), transparent 34%),
+    radial-gradient(circle at bottom right, rgba(243, 146, 0, 0.08), transparent 36%),
+    linear-gradient(135deg, rgba(24, 37, 52, 0.98), rgba(17, 28, 39, 0.98));
 }
 
-.users-filters h3 {
-  margin: 0 0 20px 0;
-  color: #003d5c;
-  font-size: 14px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.search-box {
-  margin-bottom: 20px;
-}
-
-.search-box input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.search-box input:focus {
-  outline: none;
-  border-color: #003d5c;
-  box-shadow: 0 0 0 2px rgba(0, 61, 92, 0.1);
-}
-
-.filter-group {
-  margin-bottom: 20px;
-}
-
-.filter-group label {
-  display: block;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 8px;
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-}
-
-.filter-group select {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.filter-stats {
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 1px solid #eee;
-}
-
-.filter-stats p {
-  margin: 8px 0;
-  font-size: 13px;
-  color: #666;
-}
-
-.filter-stats strong {
-  color: #003d5c;
-  font-weight: 600;
-}
-
-.users-list-container {
-  display: grid;
-  grid-template-columns: 1fr 350px;
-  gap: 30px;
-}
-
-.users-list {
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-}
-
-.no-results {
-  padding: 40px 20px;
-  text-align: center;
-  color: #999;
-}
-
-.user-card {
-  padding: 15px;
-  border-bottom: 1px solid #eee;
+.officers-hero-copy {
   display: flex;
-  gap: 15px;
-  cursor: pointer;
-  transition: all 0.2s;
-  align-items: flex-start;
-}
-
-.user-card:hover {
-  background: #f9f9f9;
-}
-
-.user-card.selected {
-  background: #f0f8ff;
-  border-left: 3px solid #003d5c;
-}
-
-.user-badge {
-  display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
-  min-width: 50px;
-  height: 50px;
-  border-radius: 6px;
-  color: white;
-  font-weight: bold;
-  font-size: 12px;
+  gap: 16px;
 }
 
-.user-badge span {
-  width: 50px;
-  height: 50px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  color: white;
-  font-weight: 600;
+.officers-eyebrow,
+.officers-panel-kicker {
+  display: inline-flex;
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(0, 61, 92, 0.08);
+  color: var(--primary);
   font-size: 11px;
-}
-
-.user-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.user-info h4 {
-  margin: 0 0 4px 0;
-  color: #003d5c;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.user-email {
-  margin: 0 0 8px 0;
-  font-size: 12px;
-  color: #999;
-}
-
-.user-meta {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.role,
-.status {
-  padding: 3px 8px;
-  border-radius: 3px;
-  font-size: 10px;
-  font-weight: 600;
+  font-weight: 800;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  letter-spacing: 0.3px;
 }
 
-.user-rating {
+.officers-hero h2 {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 2.8vw, 3rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  max-width: 12ch;
+}
+
+.officers-hero p,
+.officer-profile-note,
+.officer-supervisor-text,
+.officer-row p {
+  color: var(--text-muted);
+  line-height: 1.68;
+}
+
+.officers-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.officers-kpi-card,
+.officers-filters,
+.officers-roster-card,
+.officer-profile-card,
+.officer-metric-card,
+.officer-detail-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-md);
+}
+
+.officers-kpi-card {
+  padding: 18px;
+}
+
+.officers-kpi-card span,
+.officer-metric-card span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.officers-kpi-card strong,
+.officer-metric-card strong {
+  display: block;
+  margin: 8px 0 6px;
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  color: var(--text);
+}
+
+.officers-kpi-card p {
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.officers-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 20px;
+}
+
+.officers-filters,
+.officers-roster-card,
+.officer-profile-card {
+  padding: 22px;
+}
+
+.officers-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
+  gap: 20px;
+}
+
+.officers-panel-heading h3 {
+  margin-top: 10px;
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.officers-search-box,
+.officers-filter-group {
+  margin-top: 18px;
+}
+
+.officers-search-box input,
+.officers-filter-group select {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.officers-filter-group label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.officers-filter-summary {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(0, 61, 92, 0.08);
+}
+
+.officers-filter-summary div {
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(0, 61, 92, 0.04), rgba(243, 146, 0, 0.04));
+}
+
+.officers-filter-summary strong {
+  display: block;
+  font-size: 1.35rem;
+  color: var(--primary);
+}
+
+.officers-filter-summary span {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.officers-roster-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.officer-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: start;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(245, 248, 251, 0.98));
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+[data-theme='dark'] .officer-row {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.officer-row:hover,
+.officer-row.is-selected {
+  transform: translateY(-2px);
+  border-color: rgba(0, 82, 122, 0.28);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08);
+}
+
+.officer-row-badge {
+  min-width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.officer-row-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.officer-row-title h4 {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.officer-tier {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.officer-tier-elite {
+  background: rgba(25, 135, 90, 0.14);
+  color: #146c4d;
+}
+
+.officer-tier-strong {
+  background: rgba(0, 82, 122, 0.12);
+  color: var(--primary);
+}
+
+.officer-tier-watch {
+  background: rgba(243, 146, 0, 0.14);
+  color: #9a5700;
+}
+
+.officer-tier-risk {
+  background: rgba(192, 57, 43, 0.14);
+  color: #a3291d;
+}
+
+.officer-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.officer-role,
+.officer-status,
+.officer-meta-chip,
+.officer-profile-tags span,
+.officer-status-bill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.officer-role-admin {
+  background: rgba(192, 57, 43, 0.14);
+  color: #a3291d;
+}
+
+.officer-role-supervisor {
+  background: rgba(243, 146, 0, 0.14);
+  color: #9a5700;
+}
+
+.officer-role-officer {
+  background: rgba(0, 82, 122, 0.12);
+  color: var(--primary);
+}
+
+.officer-status-active {
+  background: rgba(25, 135, 90, 0.14);
+  color: #146c4d;
+}
+
+.officer-status-training {
+  background: rgba(243, 146, 0, 0.14);
+  color: #9a5700;
+}
+
+.officer-status-review,
+.officer-status-investigating {
+  background: rgba(192, 57, 43, 0.14);
+  color: #a3291d;
+}
+
+.officer-meta-chip,
+.officer-profile-tags span {
+  background: rgba(0, 61, 92, 0.08);
+  color: var(--text-muted);
+}
+
+.officer-row-side {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 50px;
+  gap: 4px;
+  min-width: 72px;
 }
 
-.rating-value {
-  font-size: 16px;
-  font-weight: bold;
-  color: #003d5c;
+.officer-row-side strong {
+  font-size: 1.35rem;
+  color: var(--text);
 }
 
-.rating-stars {
-  font-size: 14px;
+.officer-row-side span {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  text-align: center;
 }
 
-.user-details {
-  background: white;
-  border-radius: 8px;
-  padding: 25px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  height: fit-content;
-}
-
-.user-details h3 {
-  margin: 0 0 20px 0;
-  color: #003d5c;
-  font-size: 18px;
-}
-
-.detail-section {
-  margin-bottom: 25px;
-  padding-bottom: 25px;
-  border-bottom: 1px solid #eee;
-}
-
-.detail-section:last-child {
-  margin-bottom: 0;
-  padding-bottom: 0;
-  border-bottom: none;
-}
-
-.detail-section h4 {
-  margin: 0 0 15px 0;
-  color: #003d5c;
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.detail-row {
+.officer-profile-top {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-top: 18px;
+}
+
+.officer-profile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.officer-status-bill {
+  background: rgba(0, 61, 92, 0.08);
+  color: var(--primary);
+}
+
+.officer-status-bill-active {
+  background: rgba(25, 135, 90, 0.14);
+  color: #146c4d;
+}
+
+.officer-status-bill-training {
+  background: rgba(243, 146, 0, 0.14);
+  color: #9a5700;
+}
+
+.officer-status-bill-review,
+.officer-status-bill-investigating {
+  background: rgba(192, 57, 43, 0.14);
+  color: #a3291d;
+}
+
+.officer-metric-grid,
+.officer-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.officer-metric-card,
+.officer-detail-block {
+  padding: 18px;
+}
+
+.officer-detail-block h4 {
+  margin-bottom: 14px;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+}
+
+.officer-detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
   align-items: center;
-  padding: 8px 0;
-  font-size: 13px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(0, 61, 92, 0.08);
 }
 
-.detail-row .label {
-  color: #999;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+.officer-detail-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 
-.detail-row .value {
-  color: #333;
-  flex: 1;
+.officer-detail-row span {
+  color: var(--text-muted);
+}
+
+.officer-detail-row strong {
+  color: var(--text);
   text-align: right;
 }
 
-.rating-display {
-  flex: 1;
+.officer-progress-block + .officer-progress-block {
+  margin-top: 14px;
 }
 
-.rating-bar {
-  height: 6px;
-  background: #eee;
-  border-radius: 3px;
+.officer-progress-block span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-muted);
+}
+
+.officer-progress-bar {
+  height: 10px;
   overflow: hidden;
-  margin-top: 5px;
+  border-radius: 999px;
+  background: rgba(0, 61, 92, 0.08);
 }
 
-.rating-fill {
+.officer-progress-bar div {
   height: 100%;
-  background: linear-gradient(90deg, #003d5c, #8884d8);
-  border-radius: 3px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--primary), #5ba3c7);
 }
 
-.action-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 20px;
+.officer-progress-bar.is-success div {
+  background: linear-gradient(90deg, #19875a, #52c98c);
 }
 
-.btn {
-  padding: 10px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  transition: all 0.2s;
+.officer-supervisor-text {
+  margin-top: 18px;
 }
 
-.btn-primary {
-  background: #003d5c;
-  color: white;
-}
-
-.btn-primary:hover {
-  background: #002a40;
-}
-
-.btn-secondary {
-  background: #f0f0f0;
-  color: #333;
-  border: 1px solid #ddd;
-}
-
-.btn-secondary:hover {
-  background: #e0e0e0;
-}
-
-.btn-danger {
-  background: #ff7c7c;
-  color: white;
-}
-
-.btn-danger:hover {
-  background: #ff5c5c;
-}
-
-@media (max-width: 1024px) {
-  .users-container {
-    grid-template-columns: 1fr;
-  }
-
-  .users-list-container {
+@media (max-width: 1180px) {
+  .officers-hero,
+  .officers-layout,
+  .officers-main {
     grid-template-columns: 1fr;
   }
 }
-}
 
-.users-table tbody tr:hover {
-  background: #f9f9f9;
-}
+@media (max-width: 760px) {
+  .officers-hero,
+  .officers-filters,
+  .officers-roster-card,
+  .officer-profile-card {
+    padding: 18px;
+  }
 
-.role-badge {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.role-badge.admin {
-  background: #d1ecf1;
-  color: #0c5460;
-}
-
-.role-badge.officer {
-  background: #d4edda;
-  color: #155724;
-}
-
-.btn-delete {
-  background: var(--danger-color);
-  color: white;
-  border: none;
-  padding: 6px 12px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 12px;
-  transition: background 0.2s;
-}
-
-.btn-delete:hover {
-  background: #c82333;
-}
-
-@media (max-width: 768px) {
-  .user-form {
+  .officers-kpi-grid,
+  .officer-metric-grid,
+  .officer-detail-grid {
     grid-template-columns: 1fr;
   }
 
-  .form-group {
-    grid-column: span 1 !important;
+  .officer-row,
+  .officer-profile-top,
+  .officer-row-title {
+    grid-template-columns: 1fr;
+    flex-direction: column;
   }
 
-  .user-form button {
-    grid-column: span 1 !important;
-  }
-
-  .users-table {
-    font-size: 12px;
-  }
-
-  .users-table th,
-  .users-table td {
-    padding: 10px;
+  .officer-row-side {
+    align-items: flex-start;
   }
 }

@@ -9,7 +9,7 @@ const { createClient } = require('@supabase/supabase-js');
 const { emitRealtimeEvent } = require('../realtime');
 
 // Initialize Supabase
-const supabase = createClient(
+let supabase = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_KEY
 );
@@ -33,6 +33,9 @@ async function fetchPendingEvidenceAnalysis() {
         evidence_file_names,
         evidence_mime_types,
         evidence_authenticity_status,
+        evidence_authenticity_confidence,
+        evidence_analysis_results,
+        evidence_flagged_at,
         evidence_sizes
       `)
       .contains('evidence_authenticity_status', ['pending'])
@@ -56,16 +59,21 @@ async function fetchPendingEvidenceAnalysis() {
           evidence_file_names,
           evidence_mime_types,
           evidence_authenticity_status,
+          evidence_authenticity_confidence,
+          evidence_analysis_results,
+          evidence_flagged_at,
           evidence_sizes
         `)
-        .not('evidence_urls', 'is', null)
-        .neq('evidence_urls', '{}')
+        .or('evidence_urls.not.is.null,evidence_paths.not.is.null')
         .limit(additionalLimit * 2); // Get more to filter client-side
 
       if (!evidenceError && allWithEvidence) {
         // Filter client-side for complaints that need analysis
         const additionalComplaints = allWithEvidence.filter(complaint => {
-          const evidenceCount = Array.isArray(complaint.evidence_urls) ? complaint.evidence_urls.length : 0;
+          const evidenceCount = Math.max(
+            Array.isArray(complaint.evidence_urls) ? complaint.evidence_urls.length : 0,
+            Array.isArray(complaint.evidence_paths) ? complaint.evidence_paths.length : 0
+          );
           const statusCount = Array.isArray(complaint.evidence_authenticity_status) ? complaint.evidence_authenticity_status.length : 0;
           return evidenceCount > statusCount; // Has evidence but not all analyzed
         }).slice(0, additionalLimit);
@@ -94,6 +102,9 @@ async function processComplaintEvidence(complaint) {
       evidence_file_names: fileNames,
       evidence_mime_types: mimeTypes,
       evidence_authenticity_status: status,
+      evidence_authenticity_confidence,
+      evidence_analysis_results,
+      evidence_flagged_at,
       evidence_sizes: sizes
     } = complaint;
 
@@ -125,11 +136,22 @@ async function processComplaintEvidence(complaint) {
 
     // Analyze each pending evidence file
     const updates = {
-      authenticity_status: [...status],
-      authenticity_confidence: complaint.evidence_authenticity_confidence || Array(paths.length).fill(null),
-      analysis_results: complaint.evidence_analysis_results || Array(paths.length).fill(null),
-      flagged_at: complaint.evidence_flagged_at || Array(paths.length).fill(null)
+      authenticity_status: Array.isArray(status) ? [...status] : Array(paths.length).fill('pending'),
+      authenticity_confidence: Array.isArray(evidence_authenticity_confidence)
+        ? [...evidence_authenticity_confidence]
+        : Array(paths.length).fill(null),
+      analysis_results: Array.isArray(evidence_analysis_results)
+        ? [...evidence_analysis_results]
+        : Array(paths.length).fill(null),
+      flagged_at: Array.isArray(evidence_flagged_at)
+        ? [...evidence_flagged_at]
+        : Array(paths.length).fill(null)
     };
+
+    while (updates.authenticity_status.length < paths.length) updates.authenticity_status.push('pending');
+    while (updates.authenticity_confidence.length < paths.length) updates.authenticity_confidence.push(null);
+    while (updates.analysis_results.length < paths.length) updates.analysis_results.push(null);
+    while (updates.flagged_at.length < paths.length) updates.flagged_at.push(null);
 
     for (const idx of pendingIndices) {
       try {
@@ -196,6 +218,8 @@ async function processComplaintEvidence(complaint) {
     // Emit realtime event for evidence analysis completion
     emitRealtimeEvent('evidence:analysis-completed', {
       complaintId,
+      authenticityStatus: updates.authenticity_status,
+      confidenceScore: updates.authenticity_confidence,
       evidenceAuthenticityStatus: updates.authenticity_status,
       evidenceAuthenticityConfidence: updates.authenticity_confidence,
       evidenceAnalysisResults: updates.analysis_results,
@@ -238,11 +262,13 @@ async function run() {
  * Start the job on a fixed interval.
  * Returns a cleanup function that stops the job.
  */
-function startEvidenceAuthenticityAnalysis(supabase) {
-  if (!supabase) {
+function startEvidenceAuthenticityAnalysis(supabaseClient) {
+  if (!supabaseClient) {
     console.warn(`[${JOB_NAME}] No supabase client provided — evidence analysis disabled.`);
     return () => {};
   }
+
+  supabase = supabaseClient;
 
   console.log(`[${JOB_NAME}] Started — interval: 5 minutes`);
   run();

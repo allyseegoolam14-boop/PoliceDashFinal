@@ -56,6 +56,75 @@
   flex-wrap: wrap;
 }
 
+@media (max-width: 1024px) {
+  .hero-section {
+    padding: 4rem 0 3rem;
+  }
+  
+  .hero-container {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 0 1.5rem;
+  }
+  
+  .hero-content h1 {
+    font-size: 2.5rem;
+  }
+  
+  .hero-content p {
+    font-size: 1.1rem;
+  }
+  
+  .hero-image {
+    order: -1;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-section {
+    padding: 3rem 0 2rem;
+  }
+  
+  .hero-content h1 {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+  
+  .hero-content p {
+    font-size: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .btn-primary, .btn-secondary {
+    padding: 0.8rem 1.5rem;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-section {
+    padding: 2rem 0 1.5rem;
+  }
+  
+  .hero-container {
+    padding: 0 1rem;
+  }
+  
+  .hero-content h1 {
+    font-size: 1.5rem;
+  }
+  
+  .hero-content p {
+    font-size: 0.95rem;
+  }
+  
+  .btn-primary, .btn-secondary {
+    padding: 0.7rem 1.2rem;
+    font-size: 0.85rem;
+    flex: 1 1 calc(50% - 0.5rem);
+  }
+}
+
 .btn-primary, .btn-secondary {
   padding: 1rem 2rem;
   border-radius: 8px;
@@ -130,11 +199,13 @@
   align-items: center;
   gap: 1.5rem;
   flex-wrap: wrap;
+  justify-content: center;
 }
 
 .alert-icon {
   font-size: 2rem;
   color: #f44336;
+  flex-shrink: 0;
 }
 
 .alert-text h3 {
@@ -147,6 +218,56 @@
 .alert-text p {
   margin: 0;
   color: #666;
+}
+
+.alert-contact {
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .alert-container {
+    padding: 0 1.5rem;
+  }
+  
+  .alert-content {
+    gap: 1rem;
+  }
+  
+  .alert-icon {
+    font-size: 1.5rem;
+  }
+  
+  .alert-text h3 {
+    font-size: 1rem;
+  }
+  
+  .alert-text p {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .alert-section {
+    padding: 0.75rem 0;
+  }
+  
+  .alert-container {
+    padding: 0 1rem;
+  }
+  
+  .alert-content {
+    gap: 0.75rem;
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .alert-icon {
+    font-size: 1.5rem;
+  }
+  
+  .alert-text h3 {
+    font-size: 0.95rem;
+  }
 }
 
 .emergency-btn {
@@ -185,7 +306,7 @@
 
 .services-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 2rem;
 }
 
@@ -231,6 +352,66 @@
   color: #0d47a1;
 }
 
+@media (max-width: 768px) {
+  .services-section {
+    padding: 3rem 0;
+  }
+  
+  .container {
+    padding: 0 1.5rem;
+  }
+  
+  .services-section h2 {
+    font-size: 2rem;
+    margin-bottom: 2rem;
+  }
+  
+  .services-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+  
+  .service-card {
+    padding: 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .services-section {
+    padding: 2rem 0;
+  }
+  
+  .container {
+    padding: 0 1rem;
+  }
+  
+  .services-section h2 {
+    font-size: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .services-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .service-card {
+    padding: 1.25rem;
+  }
+  
+  .service-icon {
+    font-size: 2.5rem;
+  }
+  
+  .service-card h3 {
+    font-size: 1.1rem;
+  }
+  
+  .service-card p {
+    font-size: 0.95rem;
+  }
+}
+
 /* News Section */
 .news-section {
   padding: 5rem 0;
@@ -247,7 +428,7 @@
 
 .news-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 2rem;
   margin-bottom: 3rem;
 }
@@ -265,8 +446,8 @@
 }
 
 .news-card.featured {
-  grid-column: 1 / 2;
-  grid-row: 1 / 3;
+  grid-column: auto;
+  grid-row: auto;
 }
 
 .news-image {
@@ -276,6 +457,54 @@
   display: flex;
   align-items: flex-end;
   padding: 1rem;
+}
+
+@media (max-width: 768px) {
+  .news-section {
+    padding: 3rem 0;
+  }
+  
+  .news-section h2 {
+    font-size: 2rem;
+    margin-bottom: 2rem;
+  }
+  
+  .news-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+  
+  .news-image {
+    height: 150px;
+  }
+}
+
+@media (max-width: 480px) {
+  .news-section {
+    padding: 2rem 0;
+  }
+  
+  .news-section h2 {
+    font-size: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .news-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .news-image {
+    height: 150px;
+  }
+  
+  .news-content {
+    padding: 1rem;
+  }
+  
+  .news-content h3 {
+    font-size: 1rem;
+  }
 }
 
 .news-category {

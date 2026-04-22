@@ -16,6 +16,23 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_KEY
 );
 
+const MIME_EXTENSION_MAP = {
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/png': ['.png'],
+  'image/webp': ['.webp'],
+  'image/heic': ['.heic'],
+  'image/heif': ['.heif'],
+  'video/mp4': ['.mp4'],
+  'video/quicktime': ['.mov'],
+  'video/x-msvideo': ['.avi'],
+  'video/x-matroska': ['.mkv'],
+  'video/webm': ['.webm'],
+  'application/pdf': ['.pdf'],
+  'application/msword': ['.doc'],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+  'text/plain': ['.txt'],
+};
+
 // Confidence thresholds
 const CONFIDENCE_THRESHOLDS = {
   GENUINE_MAX: 40,           // 0-40: Likely genuine (stricter)
@@ -33,6 +50,89 @@ const getStatusFromConfidence = (confidence) => {
   }
   return 'likely_fabricated';
 };
+
+function clampConfidence(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return 0;
+  return Math.max(0, Math.min(100, numeric));
+}
+
+function normalizeAnalysisScores(analysisResult) {
+  return {
+    ...analysisResult,
+    ai_generation_score:
+      analysisResult.ai_generation_score === undefined || analysisResult.ai_generation_score === null
+        ? null
+        : clampConfidence(analysisResult.ai_generation_score),
+    deepfake_score:
+      analysisResult.deepfake_score === undefined || analysisResult.deepfake_score === null
+        ? null
+        : clampConfidence(analysisResult.deepfake_score),
+  };
+}
+
+function buildFileIntegrityWarnings(filePath, mimeType) {
+  const warnings = [];
+  const stat = fs.statSync(filePath);
+  const ext = path.extname(filePath).toLowerCase();
+  const allowedExtensions = MIME_EXTENSION_MAP[mimeType] || [];
+  const basename = path.basename(filePath).toLowerCase();
+
+  if (stat.size <= 0) {
+    warnings.push('empty_file');
+  }
+  if (stat.size > 0 && stat.size < 1024) {
+    warnings.push('unusually_small_file');
+  }
+  if (allowedExtensions.length && ext && !allowedExtensions.includes(ext)) {
+    warnings.push('extension_mime_mismatch');
+  }
+  if (basename.split('.').length > 3) {
+    warnings.push('multiple_file_extensions');
+  }
+  if (/\.(exe|bat|cmd|js|scr)$/i.test(basename)) {
+    warnings.push('disguised_executable_pattern');
+  }
+  if (/^(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|text\/plain)$/i.test(mimeType) && stat.size < 5120) {
+    warnings.push('document_size_below_expected_range');
+  }
+
+  return warnings;
+}
+
+function analyzeFileIntegrityHeuristically(filePath, mimeType, extraWarnings = []) {
+  const stat = fs.statSync(filePath);
+  const metadataWarnings = [
+    ...buildFileIntegrityWarnings(filePath, mimeType),
+    ...extraWarnings,
+  ];
+
+  let confidence = 12;
+
+  if (metadataWarnings.includes('extension_mime_mismatch')) confidence += 24;
+  if (metadataWarnings.includes('multiple_file_extensions')) confidence += 18;
+  if (metadataWarnings.includes('disguised_executable_pattern')) confidence += 45;
+  if (metadataWarnings.includes('unusually_small_file')) confidence += 20;
+  if (metadataWarnings.includes('document_size_below_expected_range')) confidence += 16;
+  if (metadataWarnings.includes('empty_file')) confidence = 99;
+  if (metadataWarnings.includes('pipeline_fallback_used')) confidence += 8;
+
+  confidence = clampConfidence(confidence);
+
+  return {
+    type: /^image\//i.test(mimeType)
+      ? 'image'
+      : /^video\//i.test(mimeType)
+        ? 'video'
+        : 'document',
+    ai_generation_score: confidence,
+    deepfake_score: /^video\//i.test(mimeType) ? Math.max(0, confidence - 5) : null,
+    metadata_warnings: metadataWarnings,
+    file_size_bytes: stat.size,
+    model_used: 'integrity_fallback_heuristic',
+    processing_time_ms: 0,
+  };
+}
 
 /**
  * Downloads evidence file from Supabase Storage to temporary location
@@ -187,22 +287,23 @@ async function analyzeVideo(filePath, mimeType) {
  * Weights deepfake detection more heavily than AI generation for overall assessment
  */
 function calculateAuthenticityConfidence(analysisResult) {
-  const hasDeepfakeScore = analysisResult.deepfake_score !== undefined && analysisResult.deepfake_score !== null;
-  const hasAiScore = analysisResult.ai_generation_score !== undefined && analysisResult.ai_generation_score !== null;
+  const normalized = normalizeAnalysisScores(analysisResult);
+  const hasDeepfakeScore = normalized.deepfake_score !== undefined && normalized.deepfake_score !== null;
+  const hasAiScore = normalized.ai_generation_score !== undefined && normalized.ai_generation_score !== null;
 
   if (!hasDeepfakeScore && !hasAiScore) {
     return 0;
   }
 
   if (!hasDeepfakeScore) {
-    return Math.round(analysisResult.ai_generation_score * 100) / 100;
+    return Math.round(normalized.ai_generation_score * 100) / 100;
   }
 
   if (!hasAiScore) {
-    return Math.round(analysisResult.deepfake_score * 100) / 100;
+    return Math.round(normalized.deepfake_score * 100) / 100;
   }
 
-  const score = analysisResult.deepfake_score * 0.6 + analysisResult.ai_generation_score * 0.4;
+  const score = normalized.deepfake_score * 0.6 + normalized.ai_generation_score * 0.4;
   return Math.round(score * 100) / 100;
 }
 
@@ -220,25 +321,38 @@ async function analyzeEvidence(evidencePath, mimeType) {
     localFilePath = await downloadEvidenceFile(evidencePath);
 
     let analysisResult;
+    const isImage = /^image\//i.test(mimeType);
+    const isVideo = /^video\//i.test(mimeType);
 
     // Route to appropriate analyzer based on MIME type
-    if (mimeType.startsWith('image/')) {
-      analysisResult = await analyzeImage(localFilePath, mimeType);
-    } else if (mimeType.startsWith('video/')) {
-      analysisResult = await analyzeVideo(localFilePath, mimeType);
+    if (isImage) {
+      try {
+        analysisResult = await analyzeImage(localFilePath, mimeType);
+      } catch (error) {
+        console.warn(`[EvidenceAnalyzer] Image pipeline failed, falling back to integrity heuristic for ${evidencePath}:`, error.message);
+        analysisResult = analyzeFileIntegrityHeuristically(localFilePath, mimeType, ['pipeline_fallback_used']);
+      }
+    } else if (isVideo) {
+      try {
+        analysisResult = await analyzeVideo(localFilePath, mimeType);
+      } catch (error) {
+        console.warn(`[EvidenceAnalyzer] Video pipeline failed, falling back to integrity heuristic for ${evidencePath}:`, error.message);
+        analysisResult = analyzeFileIntegrityHeuristically(localFilePath, mimeType, ['pipeline_fallback_used']);
+      }
     } else {
-      throw new Error(`Unsupported MIME type for analysis: ${mimeType}`);
+      analysisResult = analyzeFileIntegrityHeuristically(localFilePath, mimeType);
     }
 
     // Calculate confidence score
-    const confidence = calculateAuthenticityConfidence(analysisResult);
+    const normalizedAnalysis = normalizeAnalysisScores(analysisResult);
+    const confidence = calculateAuthenticityConfidence(normalizedAnalysis);
     const status = getStatusFromConfidence(confidence);
 
     const result = {
       status,
       confidence,
       analysis: {
-        ...analysisResult,
+        ...normalizedAnalysis,
         timestamp: new Date().toISOString(),
         total_processing_time_ms: Date.now() - startTime
       },
@@ -252,10 +366,33 @@ async function analyzeEvidence(evidencePath, mimeType) {
     return result;
   } catch (error) {
     console.error(`[EvidenceAnalyzer] Analysis failed for ${evidencePath}:`, error);
+    const fallbackWarnings = ['analysis_pipeline_failure', error.message];
+    if (localFilePath && fs.existsSync(localFilePath)) {
+      try {
+        const analysis = analyzeFileIntegrityHeuristically(localFilePath, mimeType, fallbackWarnings);
+        const confidence = calculateAuthenticityConfidence(analysis);
+        return {
+          status: getStatusFromConfidence(confidence),
+          confidence,
+          analysis: {
+            ...analysis,
+            timestamp: new Date().toISOString(),
+            total_processing_time_ms: Date.now() - startTime,
+          },
+          flagged: getStatusFromConfidence(confidence) !== 'genuine',
+        };
+      } catch (fallbackError) {
+        console.error(`[EvidenceAnalyzer] Fallback heuristic failed for ${evidencePath}:`, fallbackError);
+      }
+    }
     return {
       status: 'analysis_failed',
       confidence: 0,
-      error: error.message,
+      analysis: {
+        error: error.message,
+        timestamp: new Date().toISOString(),
+        total_processing_time_ms: Date.now() - startTime,
+      },
       flagged: false
     };
   } finally {

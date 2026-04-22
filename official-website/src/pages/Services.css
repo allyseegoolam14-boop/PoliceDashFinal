@@ -23,11 +23,16 @@
   opacity: 0.95;
   max-width: 600px;
   margin: 0 auto;
+  padding: 0 2rem;
 }
 
 /* Quick Links */
 .quick-links {
   margin-bottom: 4rem;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0 2rem;
 }
 
 .quick-links h2 {
@@ -40,7 +45,7 @@
 
 .quick-links-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 2rem;
 }
 
@@ -53,7 +58,7 @@
   color: inherit;
   transition: all 0.3s ease;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 1rem;
 }
 
@@ -65,6 +70,7 @@
 .link-icon {
   font-size: 2rem;
   color: #1976d2;
+  flex-shrink: 0;
 }
 
 .link-content h3 {
@@ -77,6 +83,127 @@
   color: #666;
   margin: 0;
   font-size: 0.95rem;
+}
+
+@media (max-width: 1024px) {
+  .services-hero {
+    padding: 3rem 0;
+    margin-bottom: 3rem;
+  }
+  
+  .services-hero h1 {
+    font-size: 2.5rem;
+  }
+  
+  .services-hero p {
+    font-size: 1.1rem;
+  }
+  
+  .quick-links {
+    margin-bottom: 3rem;
+  }
+  
+  .quick-links h2 {
+    font-size: 2rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .services {
+    padding: 1rem 0;
+  }
+  
+  .services-hero {
+    padding: 2.5rem 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+  
+  .services-hero h1 {
+    font-size: 2rem;
+  }
+  
+  .services-hero p {
+    font-size: 1rem;
+    padding: 0;
+  }
+  
+  .quick-links {
+    margin-bottom: 2.5rem;
+    padding: 0 1.5rem;
+  }
+  
+  .quick-links h2 {
+    font-size: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  
+  .quick-links-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  
+  .quick-link-card {
+    padding: 1.5rem;
+  }
+  
+  .link-icon {
+    font-size: 1.5rem;
+  }
+  
+  .link-content h3 {
+    font-size: 1rem;
+  }
+  
+  .link-content p {
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .services-hero {
+    padding: 2rem 1rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .services-hero h1 {
+    font-size: 1.5rem;
+  }
+  
+  .services-hero p {
+    font-size: 0.95rem;
+  }
+  
+  .quick-links {
+    margin-bottom: 1.5rem;
+    padding: 0 1rem;
+  }
+  
+  .quick-links h2 {
+    font-size: 1.3rem;
+  }
+  
+  .quick-links-grid {
+    gap: 1rem;
+  }
+  
+  .quick-link-card {
+    padding: 1.25rem;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  
+  .link-icon {
+    font-size: 1.5rem;
+  }
+  
+  .link-content h3 {
+    font-size: 0.95rem;
+  }
+  
+  .link-content p {
+    font-size: 0.85rem;
+  }
 }
 
 .link-arrow {

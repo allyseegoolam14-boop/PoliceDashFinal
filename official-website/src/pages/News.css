@@ -23,11 +23,16 @@
   opacity: 0.95;
   max-width: 600px;
   margin: 0 auto;
+  padding: 0 2rem;
 }
 
 /* News Filter */
 .news-filter {
   margin-bottom: 4rem;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0 2rem;
 }
 
 .filter-buttons {
@@ -58,6 +63,10 @@
 /* Featured News */
 .featured-news {
   margin-bottom: 4rem;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0 2rem;
 }
 
 .featured-article {
@@ -76,6 +85,114 @@
   background: linear-gradient(135deg, #1976d2, #1a237e);
   padding: 3rem;
   text-align: center;
+}
+
+@media (max-width: 1024px) {
+  .news-hero {
+    padding: 3rem 0;
+    margin-bottom: 3rem;
+  }
+  
+  .news-hero h1 {
+    font-size: 2.5rem;
+  }
+  
+  .news-hero p {
+    font-size: 1.1rem;
+  }
+  
+  .news-filter {
+    margin-bottom: 3rem;
+  }
+  
+  .featured-news {
+    margin-bottom: 3rem;
+  }
+  
+  .featured-article {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .news {
+    padding: 1rem 0;
+  }
+  
+  .news-hero {
+    padding: 2.5rem 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+  
+  .news-hero h1 {
+    font-size: 2rem;
+  }
+  
+  .news-hero p {
+    font-size: 1rem;
+    padding: 0;
+  }
+  
+  .news-filter {
+    margin-bottom: 2.5rem;
+    padding: 0 1.5rem;
+  }
+  
+  .filter-buttons {
+    gap: 0.75rem;
+  }
+  
+  .filter-btn {
+    padding: 0.6rem 1.2rem;
+    font-size: 0.9rem;
+  }
+  
+  .featured-news {
+    margin-bottom: 2.5rem;
+    padding: 0 1.5rem;
+  }
+  
+  .featured-image {
+    padding: 2rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .news-hero {
+    padding: 2rem 1rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .news-hero h1 {
+    font-size: 1.5rem;
+  }
+  
+  .news-hero p {
+    font-size: 0.95rem;
+  }
+  
+  .news-filter {
+    margin-bottom: 1.5rem;
+    padding: 0 1rem;
+  }
+  
+  .filter-buttons {
+    gap: 0.5rem;
+  }
+  
+  .filter-btn {
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+  }
+  
+  .featured-news {
+    margin-bottom: 1.5rem;
+    padding: 0 1rem;
+  }
+  
+  .featured-image {
+    padding: 1.5rem;
+  }
 }
 
 .article-icon {

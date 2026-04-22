@@ -50,6 +50,24 @@ function toArray(value, fallback = []) {
   return Array.isArray(value) ? value : fallback;
 }
 
+function normalizeEvidenceArray(value, count, fillValue = null) {
+  const array = Array.isArray(value) ? [...value] : [];
+  while (array.length < count) {
+    array.push(fillValue);
+  }
+  return array.slice(0, count);
+}
+
+function buildEvidenceAnalysisState(complaint, evidenceCount) {
+  return {
+    statusArray: normalizeEvidenceArray(complaint?.evidence_authenticity_status, evidenceCount, 'pending'),
+    confidenceArray: normalizeEvidenceArray(complaint?.evidence_authenticity_confidence, evidenceCount, null),
+    analysisArray: normalizeEvidenceArray(complaint?.evidence_analysis_results, evidenceCount, null),
+    flaggedAtArray: normalizeEvidenceArray(complaint?.evidence_flagged_at, evidenceCount, null),
+    verificationLogArray: normalizeEvidenceArray(complaint?.evidence_verification_log, evidenceCount, null),
+  };
+}
+
 function extractPathFromMaybeUrl(value) {
   if (!value || typeof value !== 'string') return null;
   const marker = '/object/public/complaint-evidence/';
@@ -110,7 +128,7 @@ async function analyzeComplaintEvidenceAsync(complaintId, evidencePaths, evidenc
     // Fetch current complaint to get existing analysis data
     const { data: complaint, error: fetchError } = await supabase
       .from('complaints')
-      .select('evidence_authenticity_status, evidence_authenticity_confidence, evidence_analysis_results, evidence_flagged_at')
+      .select('evidence_authenticity_status, evidence_authenticity_confidence, evidence_analysis_results, evidence_flagged_at, evidence_verification_log')
       .eq('id', complaintId)
       .single();
 
@@ -120,10 +138,15 @@ async function analyzeComplaintEvidenceAsync(complaintId, evidencePaths, evidenc
     }
 
     // Initialize or preserve existing analysis arrays
-    const statusArray = toArray(complaint?.evidence_authenticity_status);
-    const confidenceArray = toArray(complaint?.evidence_authenticity_confidence);
-    const analysisArray = toArray(complaint?.evidence_analysis_results);
-    const flaggedAtArray = toArray(complaint?.evidence_flagged_at);
+    const evidenceCount = Array.isArray(targetIndices)
+      ? Math.max(...targetIndices) + 1
+      : evidencePaths.length;
+    const {
+      statusArray,
+      confidenceArray,
+      analysisArray,
+      flaggedAtArray,
+    } = buildEvidenceAnalysisState(complaint, evidenceCount);
 
     // Analyze each evidence file
     for (let i = 0; i < evidencePaths.length; i++) {
@@ -147,8 +170,11 @@ async function analyzeComplaintEvidenceAsync(complaintId, evidencePaths, evidenc
       emitRealtimeEvent('evidence:analyzed', {
         complaintId,
         evidenceIndex,
+        authenticityStatus: result.status,
+        confidenceScore: result.confidence,
         status: result.status,
         confidence: result.confidence,
+        analysis: result.analysis || null,
         flagged: result.flagged,
       });
     }
@@ -176,6 +202,8 @@ async function analyzeComplaintEvidenceAsync(complaintId, evidencePaths, evidenc
     emitRealtimeEvent('evidence:analysis_complete', {
       complaintId,
       analyzedCount: evidencePaths.length,
+      evidenceAuthenticityStatus: statusArray,
+      evidenceAuthenticityConfidence: confidenceArray,
     });
   } catch (error) {
     console.error(`[ComplaintsRoute] Error analyzing evidence for complaint ${complaintId}:`, error);
@@ -509,8 +537,15 @@ router.patch('/:id/verify-evidence/:index', requireAuth, requireAdmin, async (re
       throw fetchError;
     }
 
-    const statuses = toArray(complaint.evidence_authenticity_status);
-    const logs = toArray(complaint.evidence_verification_log);
+    const evidenceCount = Math.max(
+      toArray(complaint.evidence_authenticity_status).length,
+      toArray(complaint.evidence_verification_log).length,
+      index + 1
+    );
+    const { statusArray: statuses, verificationLogArray: logs } = buildEvidenceAnalysisState(
+      complaint,
+      evidenceCount
+    );
 
     if (index >= statuses.length) {
       throw createValidationError('Evidence index is out of bounds', {
@@ -573,7 +608,7 @@ router.post('/:id/reverify-evidence/:index', requireAuth, requireAdmin, async (r
 
     const { data: complaint, error: fetchError } = await supabase
       .from('complaints')
-      .select('evidence_paths, evidence_mime_types, evidence_authenticity_status, evidence_authenticity_confidence, evidence_analysis_results, evidence_flagged_at')
+      .select('evidence_paths, evidence_mime_types, evidence_authenticity_status, evidence_authenticity_confidence, evidence_analysis_results, evidence_flagged_at, evidence_verification_log')
       .eq('id', complaintId)
       .single();
 
@@ -586,10 +621,13 @@ router.post('/:id/reverify-evidence/:index', requireAuth, requireAdmin, async (r
 
     const evidencePaths = toArray(complaint.evidence_paths);
     const evidenceMimeTypes = toArray(complaint.evidence_mime_types);
-    const statuses = toArray(complaint.evidence_authenticity_status);
-    const confidences = toArray(complaint.evidence_authenticity_confidence);
-    const analysisResults = toArray(complaint.evidence_analysis_results);
-    const flaggedAt = toArray(complaint.evidence_flagged_at);
+    const {
+      statusArray: statuses,
+      confidenceArray: confidences,
+      analysisArray: analysisResults,
+      flaggedAtArray: flaggedAt,
+      verificationLogArray: verificationLog,
+    } = buildEvidenceAnalysisState(complaint, evidencePaths.length);
 
     if (index >= evidencePaths.length) {
       throw createValidationError('Evidence index is out of bounds', {
@@ -601,6 +639,12 @@ router.post('/:id/reverify-evidence/:index', requireAuth, requireAdmin, async (r
     confidences[index] = null;
     analysisResults[index] = null;
     flaggedAt[index] = null;
+    verificationLog[index] = {
+      requested_by: req.authUser?.id || 'unknown',
+      requested_by_name: req.authUser?.name || 'Unknown',
+      requested_at: new Date().toISOString(),
+      action: 'reanalysis_requested',
+    };
 
     const { data: updated, error: updateError } = await supabase
       .from('complaints')
@@ -609,6 +653,7 @@ router.post('/:id/reverify-evidence/:index', requireAuth, requireAdmin, async (r
         evidence_authenticity_confidence: confidences,
         evidence_analysis_results: analysisResults,
         evidence_flagged_at: flaggedAt,
+        evidence_verification_log: verificationLog,
         updated_at: new Date().toISOString(),
       })
       .eq('id', complaintId)

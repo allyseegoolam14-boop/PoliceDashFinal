@@ -63,10 +63,6 @@ const Header = () => {
           >
             Public Accountability Portal
           </a>
-          <div className="emergency-contact">
-            <span className="emergency-label">Emergency:</span>
-            <a href="tel:999" className="emergency-number">999</a>
-          </div>
         </div>
       </div>
     </header>

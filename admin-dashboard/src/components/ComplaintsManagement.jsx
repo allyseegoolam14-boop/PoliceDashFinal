@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { complaintsApi } from '../services/api';
 import { connectRealtime } from '../services/realtime';
-import EvidenceAuthenticityDetails from './EvidenceAuthenticityDetails';
 import './ComplaintsManagement.css';
 
 const FALLBACK = [
@@ -24,24 +23,53 @@ export default function ComplaintsManagement({ showToast, hidden }) {
   const [openingEvidenceIndex, setOpeningEvidenceIndex] = useState(null);
   const [recheckingEvidenceIndex, setRecheckingEvidenceIndex] = useState(null);
   const [activeEvidenceDetail, setActiveEvidenceDetail] = useState(null);
+  const selectedComplaintIdRef = useRef(null);
+
+  const refreshComplaints = async (selectedId = null) => {
+    try {
+      const res = await complaintsApi.getAllAdmin();
+      const items = res.data?.length ? res.data : [];
+      setComplaints(items);
+
+      const complaintIdToKeep = selectedId ?? selectedComplaintIdRef.current ?? null;
+      if (complaintIdToKeep) {
+        const refreshedSelected = items.find((item) => item.id === complaintIdToKeep) || null;
+        setSelectedComplaint(refreshedSelected);
+        if (refreshedSelected) {
+          setUpdatedStatus(refreshedSelected.status);
+          setInvestigation(refreshedSelected.findings || '');
+        }
+      }
+    } catch {
+      setComplaints([]);
+    } finally {
+      setLoadingList(false);
+    }
+  };
 
   useEffect(() => {
-    complaintsApi.getAllAdmin()
-      .then((res) => setComplaints(res.data?.length ? res.data : []))
-      .catch(() => setComplaints([]))
-      .finally(() => setLoadingList(false));
+    selectedComplaintIdRef.current = selectedComplaint?.id || null;
+  }, [selectedComplaint?.id]);
+
+  useEffect(() => {
+    refreshComplaints();
 
     // Connect to realtime updates
     const socket = connectRealtime();
-    socket.on('evidence:analyzed', (data) => {
-      // Refresh complaints data when evidence analysis completes
-      complaintsApi.getAllAdmin()
-        .then((res) => setComplaints(res.data?.length ? res.data : []))
-        .catch(() => setComplaints([]));
-    });
+    const refreshFromRealtime = (data) => {
+      refreshComplaints(data?.complaintId || null);
+    };
+    socket.on('evidence:analyzed', refreshFromRealtime);
+    socket.on('evidence:analysis_complete', refreshFromRealtime);
+    socket.on('evidence:analysis-completed', refreshFromRealtime);
+    socket.on('evidence:verified', refreshFromRealtime);
 
     // Cleanup socket connection on unmount
     return () => {
+      socket.off('evidence:analyzed', refreshFromRealtime);
+      socket.off('evidence:analysis_complete', refreshFromRealtime);
+      socket.off('evidence:analysis-completed', refreshFromRealtime);
+      socket.off('evidence:verified', refreshFromRealtime);
       socket.disconnect();
     };
   }, []);
@@ -160,10 +188,7 @@ export default function ComplaintsManagement({ showToast, hidden }) {
     try {
       await complaintsApi.reverifyEvidence(complaintId, index);
       showToast?.(`Re-analysis requested for evidence #${index + 1}`);
-      // Refresh the latest complaint data after re-analysis request
-      complaintsApi.getAllAdmin()
-        .then((res) => setComplaints(res.data?.length ? res.data : []))
-        .catch(() => {});
+      await refreshComplaints(complaintId);
     } catch (error) {
       showToast?.(error.response?.data?.error || 'Failed to request evidence re-analysis', 'error');
     } finally {
@@ -177,6 +202,19 @@ export default function ComplaintsManagement({ showToast, hidden }) {
 
   const closeEvidenceDetails = () => {
     setActiveEvidenceDetail(null);
+  };
+
+  const getEvidenceAnalysisHighlights = (analysisResults) => {
+    if (!analysisResults || typeof analysisResults !== 'object') return [];
+
+    const highlights = [];
+    if (analysisResults.model_used) highlights.push(`Model: ${analysisResults.model_used}`);
+    if (analysisResults.method) highlights.push(`Method: ${analysisResults.method}`);
+    if (analysisResults.type) highlights.push(`Type: ${analysisResults.type}`);
+    if (analysisResults.total_processing_time_ms) {
+      highlights.push(`Processing: ${analysisResults.total_processing_time_ms} ms`);
+    }
+    return highlights;
   };
 
   const parseComplaintDescription = (fullDescription) => {
@@ -427,8 +465,79 @@ export default function ComplaintsManagement({ showToast, hidden }) {
           )}
         </div>
       </div>
+
       {activeEvidenceDetail && (
-        <EvidenceAuthenticityDetails item={activeEvidenceDetail} onClose={closeEvidenceDetails} />
+        <div className="evidence-modal-backdrop" onClick={closeEvidenceDetails}>
+          <div className="evidence-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="evidence-modal-header">
+              <div>
+                <h3>{activeEvidenceDetail.fileName}</h3>
+                <p>Authenticity review summary</p>
+              </div>
+              <button type="button" className="evidence-modal-close" onClick={closeEvidenceDetails}>
+                ×
+              </button>
+            </div>
+
+            <div className="evidence-modal-status-row">
+              <span
+                className="evidence-status-badge"
+                style={{ background: getEvidenceAuthColor(activeEvidenceDetail.authenticityStatus) }}
+              >
+                {getEvidenceAuthLabel(activeEvidenceDetail.authenticityStatus)}
+              </span>
+              <span className="evidence-modal-confidence">
+                Confidence: {activeEvidenceDetail.authenticityConfidence ?? 'n/a'}%
+              </span>
+            </div>
+
+            <div className="evidence-modal-grid">
+              <div className="evidence-modal-card">
+                <h4>Evidence File</h4>
+                <p>{activeEvidenceDetail.fileName}</p>
+                <p>{activeEvidenceDetail.mimeType || 'Unknown type'}</p>
+                <p>
+                  {activeEvidenceDetail.sizeBytes
+                    ? `${Math.round(activeEvidenceDetail.sizeBytes / 1024)} KB`
+                    : 'Size unavailable'}
+                </p>
+              </div>
+
+              <div className="evidence-modal-card">
+                <h4>Analysis Highlights</h4>
+                {getEvidenceAnalysisHighlights(activeEvidenceDetail.analysisResults).length === 0 ? (
+                  <p>No detailed analysis metadata is available yet.</p>
+                ) : (
+                  <ul className="evidence-highlight-list">
+                    {getEvidenceAnalysisHighlights(activeEvidenceDetail.analysisResults).map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            <div className="evidence-modal-card">
+              <h4>Metadata Warnings</h4>
+              {activeEvidenceDetail.analysisResults?.metadata_warnings?.length ? (
+                <ul className="evidence-highlight-list">
+                  {activeEvidenceDetail.analysisResults.metadata_warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No metadata warnings were recorded for this evidence item.</p>
+              )}
+            </div>
+
+            <div className="evidence-modal-card">
+              <h4>Raw Analysis Snapshot</h4>
+              <pre className="evidence-analysis-json">
+                {JSON.stringify(activeEvidenceDetail.analysisResults || {}, null, 2)}
+              </pre>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

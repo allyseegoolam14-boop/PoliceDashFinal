@@ -1,0 +1,5 @@
+🚔 Police Dashboard Backend running on port 3001
+[StaleStreamReaper] Started — fail timeout: 90s, interval: 30s
+[evidenceAuthenticityAnalysis] Started — interval: 5 minutes
+[evidenceAuthenticityAnalysis] Starting evidence authenticity analysis job
+[evidenceAuthenticityAnalysis] No pending evidence to analyze

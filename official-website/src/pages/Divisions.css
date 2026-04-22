@@ -23,11 +23,16 @@
   opacity: 0.95;
   max-width: 600px;
   margin: 0 auto;
+  padding: 0 2rem;
 }
 
 /* Overview Section */
 .overview-section {
   margin-bottom: 4rem;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0 2rem;
 }
 
 .overview-content h2 {
@@ -75,11 +80,15 @@
 /* Divisions Grid */
 .divisions-grid-section {
   margin-bottom: 4rem;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0 2rem;
 }
 
 .divisions-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 2rem;
 }
 
@@ -148,6 +157,158 @@
   color: #666;
   padding: 0.25rem 0;
   position: relative;
+}
+
+@media (max-width: 1024px) {
+  .divisions-hero {
+    padding: 3rem 0;
+    margin-bottom: 3rem;
+  }
+  
+  .divisions-hero h1 {
+    font-size: 2.5rem;
+  }
+  
+  .divisions-hero p {
+    font-size: 1.1rem;
+  }
+  
+  .overview-section {
+    margin-bottom: 3rem;
+  }
+  
+  .divisions-grid-section {
+    margin-bottom: 3rem;
+  }
+  
+  .divisions-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .stat-number {
+    font-size: 2.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .divisions {
+    padding: 1rem 0;
+  }
+  
+  .divisions-hero {
+    padding: 2.5rem 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+  
+  .divisions-hero h1 {
+    font-size: 2rem;
+  }
+  
+  .divisions-hero p {
+    font-size: 1rem;
+    padding: 0;
+  }
+  
+  .overview-section {
+    margin-bottom: 2.5rem;
+    padding: 0 1.5rem;
+  }
+  
+  .overview-content > p {
+    font-size: 1rem;
+  }
+  
+  .overview-stats {
+    gap: 2rem;
+  }
+  
+  .stat-number {
+    font-size: 2rem;
+  }
+  
+  .stat-label {
+    font-size: 1rem;
+  }
+  
+  .divisions-grid-section {
+    margin-bottom: 2.5rem;
+    padding: 0 1.5rem;
+  }
+  
+  .divisions-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .division-header {
+    padding: 1.5rem;
+  }
+  
+  .division-header h3 {
+    font-size: 1.3rem;
+  }
+  
+  .division-content {
+    padding: 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .divisions-hero {
+    padding: 2rem 1rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .divisions-hero h1 {
+    font-size: 1.5rem;
+  }
+  
+  .divisions-hero p {
+    font-size: 0.95rem;
+  }
+  
+  .overview-section {
+    margin-bottom: 1.5rem;
+    padding: 0 1rem;
+  }
+  
+  .overview-content > p {
+    font-size: 0.95rem;
+  }
+  
+  .overview-stats {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  
+  .stat-number {
+    font-size: 1.75rem;
+  }
+  
+  .stat-label {
+    font-size: 0.9rem;
+  }
+  
+  .divisions-grid-section {
+    margin-bottom: 1.5rem;
+    padding: 0 1rem;
+  }
+  
+  .division-header {
+    padding: 1.25rem;
+  }
+  
+  .division-header h3 {
+    font-size: 1.1rem;
+  }
+  
+  .division-content {
+    padding: 1rem;
+  }
+  
+  .services h4 {
+    font-size: 1rem;
+  }
+}
   padding-left: 1.5rem;
 }
 

@@ -519,6 +519,120 @@
   border-color: #8ab7d1;
 }
 
+.evidence-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 18, 28, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 1200;
+}
+
+.evidence-modal {
+  width: min(880px, 100%);
+  max-height: min(88vh, 920px);
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+.evidence-modal-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.evidence-modal-header h3 {
+  margin: 0 0 6px 0;
+  color: #003d5c;
+}
+
+.evidence-modal-header p {
+  margin: 0;
+  color: #5f7481;
+}
+
+.evidence-modal-close {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: #eef4f7;
+  color: #003d5c;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.evidence-modal-status-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.evidence-modal-confidence {
+  color: #103645;
+  font-weight: 700;
+}
+
+.evidence-modal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.evidence-modal-card {
+  border: 1px solid #e3edf2;
+  border-radius: 12px;
+  padding: 16px;
+  background: #f9fcfe;
+  margin-bottom: 14px;
+}
+
+.evidence-modal-card h4 {
+  margin: 0 0 10px 0;
+  color: #003d5c;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.evidence-modal-card p {
+  margin: 0 0 8px 0;
+  color: #445965;
+  line-height: 1.6;
+}
+
+.evidence-highlight-list {
+  margin: 0;
+  padding-left: 18px;
+  color: #445965;
+}
+
+.evidence-highlight-list li + li {
+  margin-top: 6px;
+}
+
+.evidence-analysis-json {
+  margin: 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: #08151d;
+  color: #d8f1ff;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
 @media (max-width: 1024px) {
   .complaints-container {
     grid-template-columns: 1fr;
@@ -558,5 +672,9 @@
   .form-group select,
   .form-group textarea {
     font-size: 16px;
+  }
+
+  .evidence-modal-grid {
+    grid-template-columns: 1fr;
   }
 }
